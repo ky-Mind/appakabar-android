@@ -201,6 +201,22 @@ final class Berkas {
         return r;
     }
 
+    /** Pesan sekali lihat yang isinya sudah tidak ada. */
+    static TLRPC.MessageMedia kedaluwarsa(JSONObject m) {
+        String jenis = m.optString("kind");
+        if (jenis.equals("img")) {
+            TLRPC.TL_messageMediaPhoto r = new TLRPC.TL_messageMediaPhoto();
+            r.photo = new TLRPC.TL_photoEmpty();
+            return r;
+        }
+        TLRPC.TL_messageMediaDocument r = new TLRPC.TL_messageMediaDocument();
+        r.document = new TLRPC.TL_documentEmpty();
+        r.voice = jenis.equals("audio");
+        r.round = m.optBoolean("bulat");
+        r.video = jenis.equals("video") && !r.round;
+        return r;
+    }
+
     private static void namai(TLRPC.TL_document d, String nama) {
         TLRPC.TL_documentAttributeFilename f = new TLRPC.TL_documentAttributeFilename();
         f.file_name = nama;

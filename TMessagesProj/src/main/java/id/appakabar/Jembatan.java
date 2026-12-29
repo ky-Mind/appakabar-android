@@ -409,9 +409,17 @@ public final class Jembatan {
             return r;
         }
         if (Berkas.adaMedia(m.optString("kind"))) {
-            String[] ket = new String[1];
-            r.media = berkas.media(m, no("m:" + m.optString("text").split("\\|")[0]), !Thread.holdsLock(kunci), ket);
+            String[] ket = {""};
+            boolean sekali = m.optBoolean("once");
+            JSONObject isi = sekali ? isiSekali(m) : m;
+            if (isi != null) r.media = berkas.media(isi, no("m:" + isi.optString("text").split("\\|")[0]), !Thread.holdsLock(kunci), ket);
+            else r.media = Berkas.kedaluwarsa(m);
             r.message = Tebal.urai(ket[0], r.entities);
+            if (sekali && r.media != null) {
+                r.ttl = r.media.ttl_seconds = m.optInt("detik") > 0 ? m.optInt("detik") : SEKALI;
+                r.media.flags |= 4;
+                r.media_unread = isi != null && !r.out;
+            }
         }
         if (m.optString("kind").equals("poll")) { r.media = reaksi.polling(m); r.message = ""; }
         if (m.optJSONObject("react") != null) { r.reactions = reaksi.reaksi(m); r.flags |= 1048576; }
@@ -447,6 +455,52 @@ public final class Jembatan {
             r.flags |= 64;
         }
         return r;
+    }
+
+    /** Nilai waktu yang berarti "sekali lihat" atau "sekali dengar". */
+    private static final int SEKALI = 0x7FFFFFFF;
+
+    /** Pesan sekali lihat yang isinya masih ada; null bila sudah dibuka. Pengirim memakai salinan di HP ini karena server tidak memberikannya lagi. */
+    private static JSONObject isiSekali(JSONObject m) {
+        if (m.optBoolean("opened")) return null;
+        if (!m.optString("text").isEmpty()) return m;
+        String l = m.optString("lokal");
+        if (l.isEmpty()) return null;
+        try { return new JSONObject(m.toString()).put("text", l); } catch (Exception e) { return null; }
+    }
+
+    /** Pesan sekali lihat yang baru selesai dibuka di HP ini: isinya dihapus di sini dan di server. */
+    private void dibuka(ArrayList<Integer> ids) throws Exception {
+        for (int id : ids) {
+            synchronized (kunci) {
+                JSONObject m = pesan(id);
+                if (m == null || !m.optBoolean("once") || m.optBoolean("opened") || m.optString("from").equals(aku)) continue;
+                m.put("opened", true).put("text", "");
+                simpan(m);
+                HashSet<String> t = new HashSet<>(pref.getStringSet("tunda", new HashSet<>()));
+                t.add("" + id);
+                pref.edit().putStringSet("tunda", t).commit();
+            }
+        }
+        laporDibuka();
+    }
+
+    /** Dicatat dulu di HP, supaya tetap terkirim walau saat dibuka sedang tidak ada jaringan. */
+    private void laporDibuka() throws Exception {
+        for (String id : new HashSet<>(pref.getStringSet("tunda", new HashSet<>()))) {
+            try { api("/api/once", o("id", Integer.parseInt(id))); }
+            catch (Gagal e) { if (e.kode != 404) throw e; }
+            synchronized (kunci) {
+                HashSet<String> t = new HashSet<>(pref.getStringSet("tunda", new HashSet<>()));
+                t.remove(id);
+                pref.edit().putStringSet("tunda", t).commit();
+            }
+        }
+    }
+
+    private JSONArray infoPesan(int id) throws Exception {
+        JSONArray a = api("/api/msginfo?id=" + id, null).optJSONArray("items");
+        return a == null ? new JSONArray() : a;
     }
 
     /** Teks biasa, atau keterangan untuk isi yang belum punya bentuknya sendiri. */
@@ -521,9 +575,14 @@ public final class Jembatan {
             pantau = new Thread(() -> {
                 long jeda = 1000;
                 while (masuk() && Thread.currentThread() == pantau) {
-                    try { sinkron(terisi); jeda = 1000; }
+                    try { laporDibuka(); sinkron(terisi); jeda = 1000; }
                     catch (Gagal e) {
-                        if (e.kode == 401) { keluar(); org.appakabar.tgnet.ConnectionsManager.onLogout(akun); return; }
+                        if (e.kode == 401) {
+                            keluar();
+                            org.appakabar.tgnet.ConnectionsManager.onLogout(akun);
+                            if ("akun dihapus".equals(e.getMessage())) Hapus.jejak(akun);
+                            return;
+                        }
                         jeda = tidur(jeda);
                     } catch (Exception e) { jeda = tidur(jeda); }
                 }
@@ -601,6 +660,10 @@ public final class Jembatan {
     private void terima(JSONObject m, boolean awal) {
         int id = m.optInt("id");
         JSONObject lama = awal ? null : pesan(id);
+        if (lama != null && m.optBoolean("once")) try {
+            if (!m.optBoolean("opened") && !lama.optString("lokal").isEmpty()) m.put("lokal", lama.optString("lokal"));
+            if (lama.optBoolean("opened") && !m.optBoolean("opened")) m.put("opened", true).put("text", ""); // laporan dibuka masih di jalan
+        } catch (Exception e) { FileLog.e(e); }
         simpan(m);
         if (awal) return;
         String chat = chatDari(m);
@@ -624,7 +687,7 @@ public final class Jembatan {
         }
         if (!String.valueOf(lama.opt("react")).equals(String.valueOf(m.opt("react")))) kabarkan(reaksi.kabarReaksi(m), pihak);
         if (!String.valueOf(lama.opt("votes")).equals(String.valueOf(m.opt("votes"))) && m.optString("kind").equals("poll")) kabarkan(reaksi.kabarPolling(m), pihak);
-        if (!lama.optString("text").equals(m.optString("text"))) {
+        if (!lama.optString("text").equals(m.optString("text")) || lama.optBoolean("opened") != m.optBoolean("opened")) {
             TL_update.TL_updateEditMessage u = new TL_update.TL_updateEditMessage();
             u.message = msg(m); u.pts = maju(id); u.pts_count = 1;
             kabarkan(u, pihak);
@@ -693,6 +756,7 @@ public final class Jembatan {
             pref.edit().clear().commit();
             if (server != null) pref.edit().putString("alamat", server).commit();
             db.delete("pesan", null, null);
+            db.delete("media", null, null);
             db.delete("jurnal", null, null);
             orang.clear(); grup.clear(); kontak.clear(); kirimanku.clear();
         }
@@ -807,6 +871,34 @@ public final class Jembatan {
         if (q instanceof TLRPC.TL_messages_getMessageEditData) return new TLRPC.TL_messages_messageEditData(); // tanpa ini Edit ditolak; batas 15 menit dijaga server
         if (q instanceof TLRPC.TL_messages_editMessage) return sunting((TLRPC.TL_messages_editMessage) q);
         if (q instanceof TLRPC.TL_messages_deleteMessages) return hapus((TLRPC.TL_messages_deleteMessages) q);
+        if (q instanceof TLRPC.TL_messages_readMessageContents) {
+            dibuka(((TLRPC.TL_messages_readMessageContents) q).id);
+            TLRPC.TL_messages_affectedMessages a = new TLRPC.TL_messages_affectedMessages();
+            a.pts = pts();
+            return a;
+        }
+        if (q instanceof TLRPC.TL_channels_readMessageContents) { dibuka(((TLRPC.TL_channels_readMessageContents) q).id); return new TLRPC.TL_boolTrue(); }
+        if (q instanceof TLRPC.TL_messages_getOutboxReadDate) {
+            JSONArray a = infoPesan(((TLRPC.TL_messages_getOutboxReadDate) q).msg_id);
+            long rd = a.length() == 0 ? 0 : a.getJSONObject(0).optLong("rd");
+            if (rd <= 0) throw new Gagal(403, "USER_PRIVACY_RESTRICTED"); // tampil sebagai "waktu dibaca tidak diketahui"
+            TLRPC.TL_outboxReadDate r = new TLRPC.TL_outboxReadDate();
+            r.date = (int) (rd / 1000);
+            return r;
+        }
+        if (q instanceof TLRPC.TL_messages_getMessageReadParticipants) {
+            org.appakabar.tgnet.Vector<TLRPC.TL_readParticipantDate> v = new org.appakabar.tgnet.Vector<>(TLRPC.TL_readParticipantDate::TLdeserialize);
+            JSONArray a = infoPesan(((TLRPC.TL_messages_getMessageReadParticipants) q).msg_id);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.getJSONObject(i);
+                if (x.optLong("rd") == 0) continue;
+                TLRPC.TL_readParticipantDate d = new TLRPC.TL_readParticipantDate();
+                d.user_id = no(x.optString("email"));
+                d.date = (int) (Math.max(0, x.optLong("rd")) / 1000);
+                v.objects.add(d);
+            }
+            return v;
+        }
         if (q instanceof TLRPC.TL_messages_readHistory) return baca((TLRPC.TL_messages_readHistory) q);
         if (q instanceof TLRPC.TL_messages_setTyping) {
             TLRPC.TL_messages_setTyping t = (TLRPC.TL_messages_setTyping) q;
@@ -1010,6 +1102,7 @@ public final class Jembatan {
     private boolean cocok(JSONObject m, TLRPC.MessagesFilter f, String cari) {
         String k = m.optString("kind"), t = m.optString("text");
         if (k.equals("sys") || k.equals("del")) return false;
+        if (m.optBoolean("once") && f != null && !(f instanceof TLRPC.TL_inputMessagesFilterEmpty)) return false; // sekali lihat tidak masuk galeri chat
         boolean ya = true;
         if (f instanceof TLRPC.TL_inputMessagesFilterPhotoVideo) ya = k.equals("img") || k.equals("video") && !m.optBoolean("bulat");
         else if (f instanceof TLRPC.TL_inputMessagesFilterPhotos) ya = k.equals("img");
@@ -1174,15 +1267,18 @@ public final class Jembatan {
         String jenis = bulat ? "video" : isi[0], teks = isi[1];
         if ((jenis.equals("img") || jenis.equals("video")) && !TextUtils.isEmpty(ket)) teks += "|" + Tebal.tulis(ket, gaya);
         JSONObject v = o("to", k, "kind", jenis, "text", teks, "cid", cid, "bulat", bulat);
+        boolean sekali = media.ttl_seconds > 0 && (jenis.equals("img") || jenis.equals("video") || jenis.equals("audio")) && !k.equals(aku);
+        if (sekali) { v.put("once", true); if (media.ttl_seconds != SEKALI) v.put("detik", media.ttl_seconds); }
         if (balas instanceof TLRPC.TL_inputReplyToMessage) v.put("reply", ((TLRPC.TL_inputReplyToMessage) balas).reply_to_msg_id);
         balasStatus(v, balas);
         synchronized (kunci) { kirimanku.add(cid); }
         JSONObject m = api("/api/send", v);
-        berkas.siapkan(m);
+        if (sekali) m.put("lokal", teks);
+        berkas.siapkan(sekali ? new JSONObject(m.toString()).put("text", teks) : m);
         TL_update.TL_updateMessageID n = new TL_update.TL_updateMessageID();
         n.id = m.optInt("id"); n.random_id = acak;
         TL_update.TL_updateNewMessage u = new TL_update.TL_updateNewMessage();
-        synchronized (kunci) { if (pesan(n.id) == null) simpan(m); u.pts = maju(n.id); }
+        synchronized (kunci) { if (sekali || pesan(n.id) == null) simpan(m); u.pts = maju(n.id); }
         u.pts_count = 1; u.message = msg(m);
         r.updates.add(n);
         r.updates.add(u);

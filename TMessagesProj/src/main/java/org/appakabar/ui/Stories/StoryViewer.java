@@ -1197,6 +1197,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     aspectRatioFrameLayout.getLayoutParams().height = viewPagerHeight + 1;
                     aspectRatioFrameLayout.getLayoutParams().width = width;
+                    aturRasio();
                     FrameLayout.LayoutParams layoutParams = (LayoutParams) aspectRatioFrameLayout.getLayoutParams();
                     layoutParams.topMargin = AndroidUtilities.statusBarHeight;
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -1510,6 +1511,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             playerHolder.uri = uri;
                             playerHolder.setSpeed(currentSpeed);
                             currentPlayerScope.player = playerHolder;
+                            aturRasio();
                             currentPlayerScope.firstFrameRendered = false;
                             currentPlayerScope.renderView = aspectRatioFrameLayout;
                             currentPlayerScope.textureView = textureView;
@@ -1530,6 +1532,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     } else if (sameUri) {
                         currentPlayerScope = scope;
                         currentPlayerScope.player = playerHolder;
+                        aturRasio();
                         currentPlayerScope.livePlayer = null;
                         playerHolder.setSpeed(currentSpeed);
                         currentPlayerScope.firstFrameRendered = playerHolder.firstFrameRendered;
@@ -3137,9 +3140,33 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         }
     }
 
+    /** Isi status tampil utuh di tengah, tidak ditarik mengikuti layar tegak. */
+    static void pas(android.graphics.RectF r, float rasio, float w, float h) {
+        r.set(0, 0, w, h);
+        if (rasio <= 0 || w <= 0 || h <= 0 || Math.abs(rasio / (w / h) - 1f) < 0.04f) return;
+        if (rasio > w / h) r.inset(0, (h - w / rasio) / 2f); else r.inset((w - h * rasio) / 2f, 0);
+    }
+
+    private void aturRasio() {
+        View v = surfaceView != null ? surfaceView : textureView;
+        if (v == null || aspectRatioFrameLayout == null || playerHolder == null || playerHolder.rasio <= 0) return;
+        android.graphics.RectF r = new android.graphics.RectF();
+        FrameLayout.LayoutParams luar = (FrameLayout.LayoutParams) aspectRatioFrameLayout.getLayoutParams(), p = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (luar == null || p == null || luar.width <= 0 || luar.height <= 0) return;
+        pas(r, playerHolder.rasio, luar.width, luar.height);
+        boolean penuh = r.width() >= luar.width && r.height() >= luar.height;
+        int w = penuh ? FrameLayout.LayoutParams.MATCH_PARENT : Math.round(r.width()), h = penuh ? FrameLayout.LayoutParams.MATCH_PARENT : Math.round(r.height());
+        if (p.width == w && p.height == h && p.gravity == Gravity.CENTER) return;
+        p.width = w; p.height = h; p.gravity = Gravity.CENTER;
+        v.setLayoutParams(p);
+        if (currentPlayerScope != null) currentPlayerScope.invalidate();
+    }
+
     public class VideoPlayerHolder extends VideoPlayerHolderBase {
 
         boolean logBuffering;
+        /** Lebar dibagi tinggi video; 0 bila belum diketahui. */
+        volatile float rasio;
 
         public VideoPlayerHolder(SurfaceView surfaceView, TextureView textureView) {
             if (USE_SURFACE_VIEW) {
@@ -3149,6 +3176,15 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
 
+
+        @Override
+        protected void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+            if (width <= 0 || height <= 0) return;
+            float r = width * (pixelWidthHeightRatio > 0 ? pixelWidthHeightRatio : 1f) / height;
+            rasio = unappliedRotationDegrees % 180 != 0 ? 1f / r : r;
+            // dipanggil dari utas pemutar; tampilan hanya boleh diubah dari utas utama
+            AndroidUtilities.runOnUIThread(() -> { if (playerHolder == this) aturRasio(); });
+        }
 
         @Override
         public boolean needRepeat() {

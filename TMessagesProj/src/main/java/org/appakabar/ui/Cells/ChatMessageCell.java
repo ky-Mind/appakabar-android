@@ -5547,6 +5547,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 didPressButton(true, true);
             } else if (buttonState == 0 || buttonState == 3) {
                 didPressButton(true, false);
+            } else if (buttonState == 1 && currentMessageObject.needDrawBluredPreview() && !FileLoader.getInstance(currentAccount).isLoadingFile(currentMessageObject.getFileName())) {
+                buttonState = 0; // unduhan gagal atau belum dimulai: ketukan memulainya
+                didPressButton(true, false);
             }
         } else if (currentMessageObject.type == MessageObject.TYPE_GEO || currentMessageObject.type == MessageObject.TYPE_POLL || currentMessageObject.type == MessageObject.TYPE_STORY || currentMessageObject.type == MessageObject.TYPE_STORY_MENTION) {
             delegate.didPressImage(this, lastTouchX, lastTouchY, false);
@@ -6210,7 +6213,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             boolean loadDocumentFromImageReceiver = MessageObject.isStickerDocument(document) || MessageObject.isAnimatedStickerDocument(document, true) || MessageObject.isGifDocument(document) || MessageObject.isRoundVideoDocument(document) || messageObject.hasVideoQualities();
             if (!loadDocumentFromImageReceiver && !isSmallImage) {
                 TLRPC.PhotoSize photo = document == null ? FileLoader.getClosestPhotoSizeWithSize(messageObject.photoThumbs, AndroidUtilities.getPhotoSize()) : null;
-                if (canDownload == 2 || canDownload == 1 && messageObject.isVideo()) {
+                // video sekali lihat tidak diputar langsung di gelembung, jadi harus diunduh di sini
+                if (canDownload == 2 || canDownload == 1 && messageObject.isVideo() && !messageObject.needDrawBluredPreview()) {
                     if (canDownload != 2 && document != null && !messageObject.shouldEncryptPhotoOrVideo() && messageObject.canStreamVideo()) {
                         FileLoader.getInstance(currentAccount).loadFile(document, messageObject, FileLoader.PRIORITY_NORMAL, 0);
                     }

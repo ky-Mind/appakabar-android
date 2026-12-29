@@ -576,6 +576,16 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
 
             boolean splitDrawing;
             boolean drawOverlayed;
+            final RectF ruang = new RectF();
+
+            /** Foto atau cuplikan video tampil utuh; sisa layarnya hitam. */
+            private void pasGambar(Canvas canvas) {
+                float w = getMeasuredWidth(), h = getMeasuredHeight() + 1;
+                int bw = imageReceiver.getBitmapWidth(), bh = imageReceiver.getBitmapHeight();
+                StoryViewer.pas(ruang, bw > 0 && bh > 0 ? bw / (float) bh : 0, w, h);
+                if (ruang.width() < w || ruang.height() < h) canvas.drawColor(Color.BLACK);
+                imageReceiver.setImageCoords(ruang.left, ruang.top, ruang.width(), ruang.height());
+            }
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
@@ -595,13 +605,15 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             sharedResources.imageBackgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight() + 1);
                             sharedResources.imageBackgroundDrawable.draw(canvas);
                         }
-                        imageReceiver.setImageCoords(0, 0, getMeasuredWidth(), getMeasuredHeight() + 1);
+                        pasGambar(canvas);
                         imageReceiver.draw(canvas);
                         if (isActive) {
                             if (storyViewer.USE_SURFACE_VIEW && playerSharedScope.player != null && playerSharedScope.player.paused && playerSharedScope.player.playerStubBitmap != null && playerSharedScope.player.stubAvailable) {
-                                float sx = getMeasuredWidth() / (float) playerSharedScope.player.playerStubBitmap.getWidth();
-                                float sy = getMeasuredHeight() / (float) playerSharedScope.player.playerStubBitmap.getHeight();
+                                View bingkai = playerSharedScope.surfaceView != null && playerSharedScope.surfaceView.getWidth() > 0 ? playerSharedScope.surfaceView : this;
+                                float sx = bingkai.getWidth() / (float) playerSharedScope.player.playerStubBitmap.getWidth();
+                                float sy = bingkai.getHeight() / (float) playerSharedScope.player.playerStubBitmap.getHeight();
                                 canvas.save();
+                                if (bingkai != this) canvas.translate(bingkai.getLeft(), bingkai.getTop());
                                 canvas.scale(sx, sy);
                                 canvas.drawBitmap(playerSharedScope.player.playerStubBitmap, 0, 0, playerSharedScope.player.playerStubPaint);
                                 canvas.restore();
@@ -627,7 +639,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                                 sharedResources.imageBackgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight() + 1);
                                 sharedResources.imageBackgroundDrawable.draw(canvas);
                             }
-                            imageReceiver.setImageCoords(0, 0, getMeasuredWidth(), getMeasuredHeight() + 1);
+                            pasGambar(canvas);
                             imageReceiver.draw(canvas);
                         }
                     }
