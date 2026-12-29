@@ -582,19 +582,13 @@ final class QrShareServer implements NotificationCenter.NotificationCenterDelega
             // emoji (custom and standard, up to 6) and the colour go together; the default colour is no backdrop
             final int index = view.getThemeBackdropIndex();
             final boolean backdrop = index >= 0 && !view.isDefaultBackdrop(index);
-            if (backdrop && Backdrops.IDS == null) {
-                // the built-in table has no server ids: the theme is saved when the palette comes
-                cancelThemeSave();
-                backdropWaitsForIds = true;
-                return;
-            }
             if (!backdrop && emoji.isEmpty()) {
                 theme = new TLRPC.TL_shareThemeDefault();
             } else {
                 final TLRPC.TL_shareThemeEmojiBackdrop t = new TLRPC.TL_shareThemeEmojiBackdrop();
                 if (backdrop) {
                     t.flags |= 1;
-                    t.backdrop_id = Backdrops.IDS[index];
+                    t.backdrop_id = Backdrops.idOf(index);
                 }
                 if (!emoji.isEmpty()) {
                     t.flags |= 2;

@@ -93,10 +93,15 @@ final class Backdrops {
         return true;
     }
 
+    /** Nomor warna untuk disimpan; palet bawaan memakai nomor urutnya. */
+    static int idOf(int index) {
+        return IDS != null ? IDS[index] : index + 1;
+    }
+
     /** Index of the backdrop with the server id, -1 if there is none. */
     static int indexOfId(int id) {
         if (IDS == null) {
-            return -1;
+            return id > 0 && id <= NAMES.length ? id - 1 : -1; // palet bawaan: nomor urut
         }
         for (int i = 0; i < IDS.length; ++i) {
             if (IDS[i] == id) {

@@ -12199,6 +12199,16 @@
     <string name="MasukQrSetuju">Approve</string>
     <string name="MasukQrTolak">Reject</string>
     <string name="MasukQrBeres">New device signed in</string>
+    <string name="MasukQrBasiJudul">QR code expired</string>
+    <string name="QrTidakCocokJudul">QR code not recognised</string>
+    <string name="QrTidakCocokMasuk">This is not an Appakabar sign-in code. Open appakabar.xianzing.my.id on a computer, then scan the code shown on its screen.</string>
+    <string name="QrTidakCocokKontak">This is not an Appakabar profile code. Ask your friend to open Settings and tap the QR icon to show their code.</string>
+    <string name="QrIniMasukJudul">This is a sign-in code</string>
+    <string name="QrIniMasuk">This scanner is for adding friends. To sign in on a computer, open Devices and tap Scan QR code.</string>
+    <string name="QrIniProfilJudul">This is a profile code</string>
+    <string name="QrIniProfil">This scanner is for signing in on a computer. The code you scanned is an Appakabar profile or invite. Open it now?</string>
+    <string name="QrBukaPerangkat">Open Devices</string>
+    <string name="QrPindaiLagi">Scan again</string>
     <string name="MasukQrBasi">This QR code has expired. Scan the new one on your computer screen.</string>
     <string name="TeleponSuara">Voice call</string>
     <string name="TeleponVideo">Video call</string>

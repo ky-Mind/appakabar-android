@@ -321,9 +321,7 @@ public class QrShareActivity extends BaseFragment {
         scanOverlay = new QrScanOverlay(getParentActivity(), from, close, new QrScanOverlay.Listener() {
             @Override
             public void onScanned(String link) {
-                if (getParentActivity() != null) {
-                    Browser.openUrl(getParentActivity(), link);
-                }
+                terpindai(QrShareActivity.this, link, QrShareActivity.this::openScanner);
             }
 
             @Override
@@ -331,6 +329,8 @@ public class QrShareActivity extends BaseFragment {
                 removeScanner(overlay);
             }
         });
+        // kode apa pun diterima: yang tidak dikenal dijawab dengan peringatan, bukan didiamkan
+        scanOverlay.setAccept(text -> !TextUtils.isEmpty(text));
         scanOverlay.setButtonLabel(getString(R.string.QrScanQr)); // the "Scan QR" pill
         final QrScanOverlay overlay = scanOverlay;
         overlay.setOnGallery(() -> {
@@ -338,11 +338,7 @@ public class QrShareActivity extends BaseFragment {
                 return;
             }
             overlay.close();
-            QrScanOverlay.pickFromGallery(this, QrScanOverlay::isAppakabarLink, link -> {
-                if (getParentActivity() != null) {
-                    Browser.openUrl(getParentActivity(), link);
-                }
-            });
+            QrScanOverlay.pickFromGallery(this, text -> !TextUtils.isEmpty(text), link -> terpindai(this, link, this::openScanner));
         });
         frame.addView(scanOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
     }
@@ -365,40 +361,33 @@ public class QrShareActivity extends BaseFragment {
     }
 
     private static CameraScanActivity.CameraScanActivityDelegate scanDelegate(BaseFragment fragment) {
-        final int currentAccount = fragment.getCurrentAccount();
         return new CameraScanActivity.CameraScanActivityDelegate() {
             @Override
             public void didFindQr(String text) {
-                final String qr = text;
-                if (id.appakabar.MasukQR.coba(fragment, qr)) return;
-                if (id.appakabar.Aksi.milik(qr)) {
-                    Browser.openUrl(fragment.getParentActivity(), qr);
-                    return;
-                }
-                final String username = Browser.extractUsername(text);
-                if (TextUtils.isEmpty(username)) {
-                    showScanError();
-                    return;
-                }
-                MessagesController.getInstance(currentAccount).getUserNameResolver().resolve(username, peerId -> {
-                    if (fragment.isFinished) {
-                        return;
-                    }
-                    if (peerId == null || peerId == Long.MAX_VALUE) {
-                        showScanError();
-                        return;
-                    }
-                    fragment.presentFragment(ProfileActivity.of(peerId), true);
-                });
+                terpindai(fragment, text, () -> openCameraScanActivity(fragment));
             }
         };
     }
 
-    private static void showScanError() {
-        AndroidUtilities.runOnUIThread(() -> BulletinFactory.global().createSimpleBulletin(
-            getString(R.string.ScanQrCode),
-            getString(R.string.ErrorOccurred)
-        ).show());
+    /**
+     * Hasil pindai. Pemindai di layar Perangkat hanya untuk masuk di komputer; pemindai di kartu QR dan Kontak hanya
+     * untuk profil dan undangan. Kode yang salah tempat dijawab dengan peringatan yang menunjukkan tempatnya.
+     */
+    private static void terpindai(BaseFragment fragment, String text, Runnable ulang) {
+        if (fragment.getParentActivity() == null) return;
+        final boolean masuk = fragment instanceof org.appakabar.ui.SessionsActivity;
+        final Runnable buka = () -> {
+            if (fragment.getParentActivity() != null) Browser.openUrl(fragment.getParentActivity(), text);
+        };
+        if (id.appakabar.MasukQR.kodeMasuk(fragment, text)) {
+            if (masuk) id.appakabar.MasukQR.coba(fragment, text, ulang);
+            else id.appakabar.MasukQR.salahTempat(fragment, true, () -> fragment.presentFragment(new org.appakabar.ui.SessionsActivity(0)));
+        } else if (id.appakabar.Aksi.milik(text)) {
+            if (masuk) id.appakabar.MasukQR.salahTempat(fragment, false, buka);
+            else buka.run();
+        } else {
+            id.appakabar.MasukQR.tidakCocok(fragment, masuk, ulang);
+        }
     }
 
     @Override
@@ -701,13 +690,18 @@ public class QrShareActivity extends BaseFragment {
                 @Override
                 public void onEmojiPicked(long documentId, @Nullable TLRPC.Document document) {
                     if (view == null) return;
+                    if (document instanceof QrEmojiPanel.EmojiBiasa) {
+                        final String teks = ((QrEmojiPanel.EmojiBiasa) document).teks;
+                        view.pickEmoji(teks);
+                        if (emojiView != null) emojiView.addRecent(teks);
+                        return;
+                    }
                     // without Premium only the presets apply; any other custom emoji: the Premium toast, nothing applied
-                    if (!getUserConfig().isPremium() && (emojiView == null || !emojiView.isPreset(documentId))) {
+                    if (!getUserConfig().isPremium()) {
                         view.showPremiumEmojiToast();
                         return;
                     }
                     view.pickCustomEmoji(documentId, document);
-                    if (emojiView != null) emojiView.addRecent(documentId); // whatever styles the QR goes to Recent
                 }
 
                 @Override

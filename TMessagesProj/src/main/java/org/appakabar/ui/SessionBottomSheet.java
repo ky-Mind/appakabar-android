@@ -278,11 +278,11 @@ public class SessionBottomSheet extends BottomSheet {
     }
 
     private boolean acceptCallsEnabled(TLRPC.TL_authorization session) {
-        return session.api_id != 22;
+        return false; // tidak ada di Appakabar
     }
 
     private boolean secretChatsEnabled(TLRPC.TL_authorization session) {
-        return session.api_id != 2040 && session.api_id != 2496;
+        return false; // tidak ada di Appakabar
     }
 
     private void uploadSessionSettings() {

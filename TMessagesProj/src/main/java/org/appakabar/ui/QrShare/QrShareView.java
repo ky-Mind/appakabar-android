@@ -1212,6 +1212,8 @@ public class QrShareView extends View {
                 d = Emoji.getEmojiDrawable(e.replace("\uFE0F", "")); // ❤️ / ☀️ are stored without the variation selector
             if (d != null) emojiCache.put(e, d);
         }
+        // kartu baru menggambar emoji setelah gambarnya siap, jadi gambarnya diminta dari sini
+        if (d instanceof Emoji.EmojiDrawable) ((Emoji.EmojiDrawable) d).preload();
         return d;
     }
 

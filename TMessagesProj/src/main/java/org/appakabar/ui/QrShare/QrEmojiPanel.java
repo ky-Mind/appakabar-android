@@ -44,9 +44,8 @@ import java.util.ArrayList;
 import java.util.function.Consumer;
 
 /**
- * The emoji keyboard of the QR screen's sheet: a glass strip of pack tabs over a grid of custom emoji (the presets, the
- * recent ones and the installed packs). Only animated (Lottie) custom emoji: the theme on the server keeps custom emoji
- * only and the backdrop pattern animates them. Without Premium only the presets are free; the packs show "Unlock".
+ * Papan emoji di layar kartu QR: deretan tab di atas kisi emoji (pilihan cepat, terakhir dipakai, lalu semua kategori
+ * emoji bawaan). Paket emoji animasi tetap ditampilkan kalau suatu saat ada.
  * <p>
  * The screen styles it from outside: the strip draws the glass under and the rim over itself
  * ({@link Tabs#underDraw} / {@link Tabs#overDraw}), the grid lets the screen draw under its cells and mask them
@@ -76,21 +75,33 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
     private static final int TAB_RECENT_COLOR = 0x99FFFFFF, TAB_ACTIVE_COLOR = 0x5CFFFFFF;
     private static final int PLACEHOLDER_COLOR = 0x2BFFFFFF; // the white loading silhouettes, 17%
     private static final int UNLOCK_COLOR = 0x24FFFFFF;      // the "Unlock" pill: white 14% on the glass
-    private static final int KIND_PRESETS = 0, KIND_RECENT = 1, KIND_PACK = 2;
+    private static final int KIND_PRESETS = 0, KIND_RECENT = 1, KIND_PACK = 2, KIND_KATEGORI = 3;
 
-    /**
-     * The presets (3 rows × 7, row by row): ❤️🔥😎🤩❄️🌸🎉 / 🚀🗿🏆👻💸🎮💎 / 🦄🧸🐶🦊🐱🐵🐥, custom emoji of the animated emoji set
-     * "RestrictedEmoji"; any not found there resolve through the custom emoji cache / fetcher. Free for everyone.
-     */
-    private static final long[] PRESETS = {
-        5449505950283078474L, 5420315771991497307L, 5373141891321699086L, 5373026167722876724L, 5435957248314579621L, 5440354006335495210L, 5436040291507247633L,
-        5445284980978621387L, 5442983582882601962L, 5409008750893734809L, 5371017798065592581L, 5472030678633684592L, 5467583879948803288L, 5471952986970267163L,
-        5415696465945173620L, 5397915559037785261L, 5283020991981693429L, 5283051451889756068L, 5282816560128336499L, 5465449362807070392L, 5470012829983580233L
+    /** Emoji pilihan cepat (3 baris x 8): emoji bawaan, jadi selalu ada tanpa mengunduh apa pun. */
+    private static final String[] PRESETS = {
+        "❤️", "🔥", "😎", "🤩", "❄️", "🌸", "🎉",
+        "🚀", "🗿", "🏆", "👻", "💸", "🎮", "💎",
+        "🦄", "🧸", "🐶", "🦊", "🐱", "🐵", "🐥",
+        "🌈", "⭐", "🍀"
     };
-    /** In the presets the ⭐ (slot 4) is replaced by the set's ❄️. */
-    private static final int PRESET_SNOW_SLOT = 4;
-    private static final String PRESETS_SET = "RestrictedEmoji";
-    private static final String PREF_APPLIED = "qrAppliedEmoji";
+    private static final int[] KATEGORI = {R.string.Emoji1, R.string.Emoji2, R.string.Emoji3, R.string.Emoji4, R.string.Emoji5, R.string.Emoji6, R.string.Emoji7, R.string.Emoji8};
+
+    /** Emoji bawaan di kisi: bentuknya dokumen supaya memakai sel yang sama, isinya hanya teks emojinya. */
+    public static final class EmojiBiasa extends TLRPC.TL_document {
+        public final String teks;
+
+        EmojiBiasa(String teks) {
+            this.teks = teks;
+            id = -1L - (teks.hashCode() & 0xFFFFFFFFL);
+        }
+
+        Drawable gambar() {
+            Drawable d = Emoji.getEmojiDrawable(teks);
+            return d != null ? d : Emoji.getEmojiDrawable(teks.replace("\uFE0F", ""));
+        }
+    }
+
+    private static final String PREF_APPLIED = "qrEmojiTerpakai";
 
     private final int account;
     private final Delegate delegate;
@@ -122,12 +133,8 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
     private boolean smoothScrolling;
     private boolean premium;
     private int headerColor = 0x99FFFFFF;
-    private @Nullable TLRPC.TL_messages_stickerSet presetSet;
-    private boolean presetsRequested, presetsFailed;
-    private final java.util.HashSet<Long> presetsFetched = new java.util.HashSet<>();
-    private final java.util.HashSet<Long> presetIds = new java.util.HashSet<>();
     /** The emoji applied to the QR (presets included), newest first: the start of Recent. */
-    private @Nullable ArrayList<Long> applied;
+    private @Nullable ArrayList<String> applied;
     private boolean recentDirty;
 
     public QrEmojiPanel(Context context, int account, Delegate delegate) {
@@ -199,6 +206,7 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getInstance(account).addWeakObserver(this, NotificationCenter.stickersDidLoad);
         NotificationCenter.getInstance(account).addWeakObserver(this, NotificationCenter.groupStickersDidLoad);
         reload();
@@ -207,12 +215,18 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getInstance(account).removeObserver(this, NotificationCenter.stickersDidLoad);
         NotificationCenter.getInstance(account).removeObserver(this, NotificationCenter.groupStickersDidLoad);
     }
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.emojiLoaded) {
+            for (int i = 0; i < grid.getChildCount(); i++) grid.getChildAt(i).invalidate();
+            tabs.invalidateAll();
+            return;
+        }
         if (id == NotificationCenter.stickersDidLoad && args.length > 0 && args[0] instanceof Integer && (Integer) args[0] != MediaDataController.TYPE_EMOJIPACKS) {
             return;
         }
@@ -258,23 +272,13 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
         return document != null && "application/x-tgsticker".equals(document.mime_type);
     }
 
-    /** Whether a custom emoji is one of the free presets (applies without Premium). */
-    public boolean isPreset(long documentId) {
-        return presetIds.contains(documentId);
-    }
-
     /** An emoji has been applied to the QR: it goes to the start of Recent, shown from the next time the panel shows. */
-    public void addRecent(long documentId) {
-        final ArrayList<Long> l = applied();
-        l.remove(documentId);
-        l.add(0, documentId);
+    public void addRecent(String teks) {
+        final ArrayList<String> l = applied();
+        l.remove(teks);
+        l.add(0, teks);
         while (l.size() > PRESETS.length) l.remove(l.size() - 1);
-        final StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < l.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(l.get(i));
-        }
-        org.appakabar.messenger.MessagesController.getMainSettings(account).edit().putString(PREF_APPLIED, sb.toString()).apply();
+        org.appakabar.messenger.MessagesController.getMainSettings(account).edit().putString(PREF_APPLIED, TextUtils.join(",", l)).apply();
         recentDirty = true;
     }
 
@@ -296,75 +300,26 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
         }
     }
 
-    private ArrayList<Long> applied() {
+    private ArrayList<String> applied() {
         if (applied == null) {
             applied = new ArrayList<>();
             final String saved = org.appakabar.messenger.MessagesController.getMainSettings(account).getString(PREF_APPLIED, "");
-            for (String t : saved.split(",")) {
-                try {
-                    if (!t.isEmpty()) applied.add(Long.parseLong(t));
-                } catch (NumberFormatException ignore) {
-                }
-            }
+            for (String t : saved.split(",")) if (!t.isEmpty()) applied.add(t);
         }
         return applied;
     }
 
-    /** The presets; empty placeholders (id 0) until the animated emoji set has come. */
-    private ArrayList<TLRPC.Document> presets() {
-        if (presetSet == null && !presetsRequested) {
-            presetsRequested = true;
-            final TLRPC.TL_inputStickerSetShortName input = new TLRPC.TL_inputStickerSetShortName();
-            input.short_name = PRESETS_SET;
-            final TLRPC.TL_messages_stickerSet cached = MediaDataController.getInstance(account).getStickerSet(input, null, false, true, set -> {
-                if (presetSet != null) return;
-                if (set == null || set.documents == null) {
-                    // no set (e.g. another server): the presets come one by one from the custom emoji, or not at all
-                    presetsFailed = true;
-                } else {
-                    presetSet = set;
-                }
-                reload();
-            });
-            if (cached != null && cached.documents != null && !cached.documents.isEmpty()) presetSet = cached;
-        }
-        final ArrayList<TLRPC.Document> docs = new ArrayList<>(PRESETS.length);
-        presetIds.clear();
-        if (presetSet == null && !presetsFailed) {
-            for (int i = 0; i < PRESETS.length; i++) docs.add(new TLRPC.TL_documentEmpty());
-            return docs;
-        }
-        final java.util.HashMap<Long, TLRPC.Document> byId = new java.util.HashMap<>();
-        if (presetSet != null && presetSet.documents != null) {
-            for (TLRPC.Document d : presetSet.documents) {
-                if (d != null) byId.put(d.id, d);
-            }
-        }
-        long snowId = 0;
-        if (presetSet != null && presetSet.packs != null) {
-            for (TLRPC.TL_stickerPack pack : presetSet.packs) {
-                if (pack != null && pack.emoticon != null && pack.emoticon.replace("\uFE0F", "").equals("\u2744") && pack.documents != null && !pack.documents.isEmpty()) {
-                    snowId = pack.documents.get(0);
-                    break;
-                }
-            }
-        }
-        for (int i = 0; i < PRESETS.length; i++) {
-            final long id = i == PRESET_SNOW_SLOT && snowId != 0 && byId.containsKey(snowId) ? snowId : PRESETS[i];
-            TLRPC.Document d = byId.get(id);
-            if (d == null) d = AnimatedEmojiDrawable.findDocument(account, id);
-            if (d != null) {
-                docs.add(d);
-                presetIds.add(d.id);
-            } else if (presetsFetched.add(id)) {
-                // one fetch per id; the section is rebuilt with it
-                AnimatedEmojiDrawable.getDocumentFetcher(account).fetchDocument(id, doc -> AndroidUtilities.runOnUIThread(() -> {
-                    if (doc != null) reload();
-                }));
-            }
+    private static ArrayList<TLRPC.Document> biasa(Iterable<String> teks) {
+        final ArrayList<TLRPC.Document> docs = new ArrayList<>();
+        for (String t : teks) {
+            final EmojiBiasa e = new EmojiBiasa(t);
+            if (e.gambar() != null) docs.add(e);
         }
         return docs;
     }
+
+    /** Kategori emoji bawaan; isinya tetap, jadi cukup disusun sekali. */
+    private @Nullable ArrayList<Section> kategori;
 
     private void reload() {
         final MediaDataController data = MediaDataController.getInstance(account);
@@ -386,42 +341,18 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
             }
         }
         // the presets on top, then Recent: what was applied to the QR, then the recent custom emoji (a few rows)
-        final ArrayList<TLRPC.Document> presets = presets();
-        if (!presets.isEmpty()) {
-            sections.add(new Section(KIND_PRESETS, org.appakabar.messenger.LocaleController.getString(R.string.QrEmojiPresets), 0, presets));
-        }
-        final ArrayList<TLRPC.Document> recent = new ArrayList<>();
-        final java.util.HashSet<Long> inRecent = new java.util.HashSet<>();
-        final int recentMax = spanCount * RECENT_ROWS;
-        final ArrayList<Long> appliedIds = applied();
-        for (int i = 0; i < appliedIds.size() && recent.size() < recentMax; i++) {
-            final long id = appliedIds.get(i);
-            TLRPC.Document d = null;
-            for (TLRPC.Document p : presets) {
-                if (p.id == id) {
-                    d = p;
-                    break;
-                }
-            }
-            if (d == null) d = AnimatedEmojiDrawable.findDocument(account, id);
-            if (isLottie(d) && inRecent.add(d.id)) recent.add(d);
-        }
-        for (int i = 0; i < Emoji.recentEmoji.size() && recent.size() < recentMax; i++) {
-            final String e = Emoji.recentEmoji.get(i);
-            if (e == null || !e.startsWith("animated_")) {
-                continue;
-            }
-            try {
-                final TLRPC.Document d = AnimatedEmojiDrawable.findDocument(account, Long.parseLong(e.substring(9)));
-                if (isLottie(d) && inRecent.add(d.id)) {
-                    recent.add(d);
-                }
-            } catch (NumberFormatException ignore) {
-            }
-        }
+        sections.add(new Section(KIND_PRESETS, org.appakabar.messenger.LocaleController.getString(R.string.QrEmojiPresets), 0, biasa(java.util.Arrays.asList(PRESETS))));
+        final ArrayList<TLRPC.Document> recent = biasa(applied());
         if (!recent.isEmpty()) {
             sections.add(new Section(KIND_RECENT, org.appakabar.messenger.LocaleController.getString(R.string.RecentlyUsed), 0, recent));
         }
+        if (kategori == null) {
+            kategori = new ArrayList<>();
+            for (int i = 0; i < KATEGORI.length && i < org.appakabar.messenger.EmojiData.data.length; i++) {
+                kategori.add(new Section(KIND_KATEGORI, org.appakabar.messenger.LocaleController.getString(KATEGORI[i]), 0, biasa(java.util.Arrays.asList(org.appakabar.messenger.EmojiData.data[i]))));
+            }
+        }
+        sections.addAll(kategori);
         sections.addAll(packs);
 
         int position = 0;
@@ -519,6 +450,7 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
 
         private final int account;
         private @Nullable AnimatedEmojiDrawable drawable;
+        private @Nullable Drawable biasa;
         private final Paint placeholder = new Paint(Paint.ANTI_ALIAS_FLAG);
         private long documentId;
         private @Nullable TLRPC.Document document;
@@ -543,6 +475,20 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
         }
 
         void set(TLRPC.Document document) {
+            if (document instanceof EmojiBiasa) {
+                if (document.id == documentId && biasa != null) return;
+                if (drawable != null && isAttachedToWindow()) drawable.removeView(this);
+                drawable = null;
+                documentId = document.id;
+                this.document = document;
+                final EmojiBiasa e = (EmojiBiasa) document;
+                key = QrShareView.normKey(e.teks);
+                biasa = e.gambar();
+                setContentDescription(e.teks);
+                invalidate();
+                return;
+            }
+            biasa = null;
             if (document.id == 0) {
                 // a preset still on its way: the placeholder only
                 if (drawable != null && isAttachedToWindow()) drawable.removeView(this);
@@ -613,6 +559,13 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
             }
             final float size = getWidth() * 0.78f * scale;
             final float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            if (biasa != null) {
+                // gambar emoji bawaan memenuhi kotaknya, jadi sedikit lebih kecil dari emoji animasi
+                final float b = size * 0.86f;
+                biasa.setBounds((int) (cx - b / 2f), (int) (cy - b / 2f), (int) (cx + b / 2f), (int) (cy + b / 2f));
+                biasa.draw(canvas);
+                return;
+            }
             final boolean loaded = drawable != null && drawable.getImageReceiver() != null && drawable.getImageReceiver().hasBitmapImage();
             if (!loaded) {
                 canvas.drawCircle(cx, cy, size * 0.42f, placeholder);
@@ -754,7 +707,7 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
             content.removeAllViews();
             for (int i = 0; i < sections.size(); i++) {
                 final Section s = sections.get(i);
-                final Tab tab = new Tab(getContext(), s.kind, s.kind == KIND_PACK ? s.documents.get(0) : null);
+                final Tab tab = new Tab(getContext(), s.kind, (s.kind == KIND_PACK || s.kind == KIND_KATEGORI) && !s.documents.isEmpty() ? s.documents.get(0) : null);
                 final int index = i;
                 tab.setOnClickListener(v -> scrollToSection(index));
                 tab.setContentDescription(s.title);
@@ -762,6 +715,10 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
             }
             selected = -1;
             circleX = Float.NaN;
+        }
+
+        void invalidateAll() {
+            for (int i = 0; i < content.getChildCount(); i++) content.getChildAt(i).invalidate();
         }
 
         void select(int index, boolean animated) {
@@ -823,7 +780,10 @@ public class QrEmojiPanel extends FrameLayout implements NotificationCenter.Noti
 
         Tab(Context context, int kind, @Nullable TLRPC.Document document) {
             super(context);
-            if (document != null) {
+            if (document instanceof EmojiBiasa) {
+                emoji = null;
+                icon = ((EmojiBiasa) document).gambar();
+            } else if (document != null) {
                 emoji = AnimatedEmojiDrawable.make(account, AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP, document);
                 icon = null;
             } else {

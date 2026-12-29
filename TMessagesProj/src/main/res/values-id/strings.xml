@@ -4782,7 +4782,7 @@
     <string name="QrProfileColors">Warna profil</string>
     <string name="QrCreatingLink">Membuat tautan…</string>
     <string name="QrScanQr">Pindai QR</string>
-    <string name="QrEmojiPresets">Preset</string>
+    <string name="QrEmojiPresets">Pilihan cepat</string>
     <string name="QrSavedToGallery">Kode QR disimpan ke Galeri</string>
     <string name="WidgetStopped">Widget berhenti</string>
     <string name="WidgetLoading">Memuat widget…</string>
@@ -5092,6 +5092,16 @@
     <string name="MasukQrSetuju">Setujui</string>
     <string name="MasukQrTolak">Tolak</string>
     <string name="MasukQrBeres">Perangkat baru sudah masuk</string>
+    <string name="MasukQrBasiJudul">Kode QR kedaluwarsa</string>
+    <string name="QrTidakCocokJudul">Kode QR tidak cocok</string>
+    <string name="QrTidakCocokMasuk">Ini bukan kode masuk Appakabar. Buka appakabar.xianzing.my.id di komputer, lalu pindai kode yang tampil di layarnya.</string>
+    <string name="QrTidakCocokKontak">Ini bukan kode profil Appakabar. Minta temanmu membuka Setelan, lalu ketuk ikon QR untuk menampilkan kodenya.</string>
+    <string name="QrIniMasukJudul">Ini kode untuk masuk</string>
+    <string name="QrIniMasuk">Pemindai ini untuk menambah teman. Untuk masuk di komputer, buka Perangkat lalu ketuk Pindai kode QR.</string>
+    <string name="QrIniProfilJudul">Ini kode profil</string>
+    <string name="QrIniProfil">Pemindai ini untuk masuk di komputer. Kode yang kamu pindai adalah profil atau undangan Appakabar. Buka sekarang?</string>
+    <string name="QrBukaPerangkat">Buka Perangkat</string>
+    <string name="QrPindaiLagi">Pindai lagi</string>
     <string name="MasukQrBasi">Kode QR ini sudah kedaluwarsa. Pindai kode yang baru di layar komputer.</string>
     <string name="TeleponSuara">Panggilan suara</string>
     <string name="TeleponVideo">Panggilan video</string>

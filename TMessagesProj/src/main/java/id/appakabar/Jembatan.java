@@ -13,6 +13,9 @@ import android.text.TextUtils;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.appakabar.messenger.AndroidUtilities;
+import org.appakabar.messenger.NotificationCenter;
+import org.appakabar.tgnet.SerializedData;
 import org.appakabar.messenger.AccountInstance;
 import org.appakabar.messenger.ApplicationLoader;
 import org.appakabar.messenger.FileLog;
@@ -705,6 +708,10 @@ public final class Jembatan {
     }
 
     private void peristiwa(JSONObject e) {
+        if (e.optString("type").equals("sesi")) { // ada perangkat yang masuk atau keluar: layar Perangkat diperbarui
+            AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(akun).postNotificationName(NotificationCenter.newSessionReceived));
+            return;
+        }
         if (!e.optString("type").equals("typing")) return;
         String chat = e.optString("chat"), dari = e.optString("from");
         TLRPC.SendMessageAction aksi = e.optBoolean("rec") ? new TLRPC.TL_sendMessageRecordAudioAction() : new TLRPC.TL_sendMessageTypingAction();
@@ -945,6 +952,10 @@ public final class Jembatan {
             return r;
         }
         if (q instanceof TLRPC.TL_contacts_search) return cari((TLRPC.TL_contacts_search) q);
+        if (q instanceof TLRPC.TL_messages_setShareTheme) {
+            simpanPribadi("temaQr", Utilities.bytesToHex(bita(((TLRPC.TL_messages_setShareTheme) q).theme)));
+            return new TLRPC.TL_boolTrue();
+        }
         if (q instanceof TLRPC.TL_users_getFullUser) return lengkap(((TLRPC.TL_users_getFullUser) q).id);
         if (q instanceof TLRPC.TL_messages_getFullChat) return lengkap(((TLRPC.TL_messages_getFullChat) q).chat_id);
         if (q instanceof TL_account.updateStatus) return new TLRPC.TL_boolTrue();
@@ -1438,6 +1449,24 @@ public final class Jembatan {
         return r;
     }
 
+    private static byte[] bita(TLObject o) {
+        SerializedData d = new SerializedData(o.getObjectSize());
+        o.serializeToStream(d);
+        byte[] b = d.toByteArray();
+        d.cleanup();
+        return b;
+    }
+
+    /** Warna dan emoji kartu QR yang dipilih pengguna, ikut akunnya. */
+    private TLRPC.ShareTheme temaQr() {
+        String h = pribadi().optString("temaQr");
+        if (h.isEmpty()) return null;
+        try {
+            SerializedData d = new SerializedData(Utilities.hexToBytes(h));
+            return TLRPC.ShareTheme.TLdeserialize(d, d.readInt32(true), true);
+        } catch (Exception e) { FileLog.e(e); return null; }
+    }
+
     private TLObject lengkap(TLRPC.InputUser u) throws Exception {
         String k = kunciDari(u);
         if (k == null) throw new Gagal(400, "USER_ID_INVALID");
@@ -1449,6 +1478,7 @@ public final class Jembatan {
         f.user = user(k);
         f.about = p == null ? "" : p.optString("about");
         f.flags |= 2;
+        if (k.equals(aku)) f.share_theme = temaQr();
         if (!k.equals(aku)) { JSONArray b = diblokir(); for (int i = 0; i < b.length(); i++) if (k.equals(b.optString(i))) f.blocked = true; }
         f.can_pin_message = true; f.flags |= 128; // tanpa ini menu Sematkan tidak muncul
         if (sematan(k) != 0) { f.pinned_msg_id = sematan(k); f.flags |= 64; }
