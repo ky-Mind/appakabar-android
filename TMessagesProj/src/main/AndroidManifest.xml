@@ -141,6 +141,7 @@
 
         <activity
             android:name="id.appakabar.AdminActivity"
+            android:enableOnBackInvokedCallback="false"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:exported="false"
             android:theme="@style/Theme.TMessages"
