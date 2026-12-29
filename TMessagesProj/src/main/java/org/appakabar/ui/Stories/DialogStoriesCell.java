@@ -2033,8 +2033,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                 if (lastColor != color) {
                     lastColor = color;
                     int textColor = type == TYPE_DIALOGS ? getThemedColor(Theme.key_actionBarDefaultTitle) : getThemedColor(Theme.key_actionBarDefaultArchivedTitle);//getThemedColor(Theme.key_actionBarDefaultTitle);
-                    verifyDrawable.setColorFilter(new PorterDuffColorFilter(ColorUtils.blendARGB(textColor , color, 0.1f), PorterDuff.Mode.MULTIPLY));
-                    checkDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
+                    verifyDrawable.setColorFilter(new PorterDuffColorFilter(0xff2f8ff0, PorterDuff.Mode.SRC_IN)); // centang biru
+                    checkDrawable.setColorFilter(new PorterDuffColorFilter(0xffffffff, PorterDuff.Mode.SRC_IN));
                 }
                 super.draw(canvas);
             }

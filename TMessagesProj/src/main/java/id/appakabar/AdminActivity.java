@@ -1,7 +1,9 @@
 package id.appakabar;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,13 +29,14 @@ public class AdminActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> pilih;
     private Jembatan jembatan;
+    private Intent pemilih;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         jembatan = Jembatan.get(UserConfig.selectedAccount);
         if (!jembatan.masuk() || !jembatan.admin()) { finish(); return; }
         final boolean gelap = Theme.isCurrentThemeDark();
-        final int latar = gelap ? 0xff141b17 : 0xffffffff;
+        final int latar = gelap ? 0xff1c2119 : 0xffffffff;
         FrameLayout kotak = new FrameLayout(this);
         kotak.setBackgroundColor(latar);
         web = new WebView(this);
@@ -47,8 +50,9 @@ public class AdminActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (pilih != null) pilih.onReceiveValue(null);
                 pilih = cb;
-                try { startActivityForResult(p.createIntent(), 71); }
-                catch (Exception e) { pilih = null; return false; }
+                pemilih = p.createIntent();
+                if (bolehGaleri()) lembarFoto();
+                else requestPermissions(Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO} : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 72);
                 return true;
             }
         });
@@ -85,10 +89,30 @@ public class AdminActivity extends Activity {
         web.loadUrl(jembatan.alamat() + "/admin.html");
     }
 
+    private boolean izin(String i) { return checkSelfPermission(i) == PackageManager.PERMISSION_GRANTED; }
+    private boolean bolehGaleri() {
+        return Build.VERSION.SDK_INT >= 33 ? izin(Manifest.permission.READ_MEDIA_IMAGES) && izin(Manifest.permission.READ_MEDIA_VIDEO) : izin(Manifest.permission.READ_EXTERNAL_STORAGE);
+    }
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] h) {
+        if (req != 72 || pilih == null) return;
+        if (bolehGaleri()) lembarFoto(); else pemilihSistem(); // pemilih bawaan Android tidak butuh izin
+    }
+
+    private void lembarFoto() {
+        new PilihFoto(this).tampil(new PilihFoto.Hasil() {
+            @Override public void jadi(Uri u) { kirim(new Uri[]{u}); }
+            @Override public void lain() { pemilihSistem(); }
+            @Override public void batal() { kirim(null); }
+        });
+    }
+    private void pemilihSistem() {
+        try { startActivityForResult(pemilih, 71); } catch (Exception e) { kirim(null); }
+    }
+    private void kirim(Uri[] u) { ValueCallback<Uri[]> c = pilih; pilih = null; if (c != null) c.onReceiveValue(u); }
+
     @Override protected void onActivityResult(int req, int res, Intent d) {
         if (req != 71 || pilih == null) return;
-        pilih.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
-        pilih = null;
+        kirim(WebChromeClient.FileChooserParams.parseResult(res, d));
     }
 
     private boolean milikKita(Uri u) {

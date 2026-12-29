@@ -764,6 +764,7 @@ public class Browser {
 
     public static boolean isInternalUri(Uri uri, boolean all, boolean[] forceBrowser) {
         uri = id.appakabar.Aksi.ubah(uri);
+        if (id.appakabar.Pembaruan.tautan(uri)) return true;
         String host = AndroidUtilities.getHostAuthority(uri);
         host = host != null ? host.toLowerCase() : "";
         // tautan kontak dan undangan sudah diubah di atas; halaman lain di situs kita dibuka di browser

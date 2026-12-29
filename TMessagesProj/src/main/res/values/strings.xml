@@ -10948,7 +10948,7 @@
     <string name="BotAuthLoggedInFailNoDomain">Link has expired.</string>
 
     <string name="GalleryAccessAllowAccess">Allow Access to Photos</string>
-    <string name="GalleryAccessAllowAccessTextNonPremium">Share an unlimited number of photos\nand videos of up to 2 GB each.</string>
+    <string name="GalleryAccessAllowAccessTextNonPremium">Share photos and videos\nstraight from your gallery.</string>
     <string name="GalleryAccessAllowAccessTextPremium">Share an unlimited number of photos\nand videos of up to 4 GB each.</string>
     <string name="GalleryAccessAllowAccessButton">Allow Access</string>
     <string name="GalleryAccessAllowAccessOpenCamera">Open Camera</string>
@@ -12222,4 +12222,29 @@
     <string name="TeleponKanalJalan">Ongoing call</string>
     <string name="TeleponKanalLuput">Missed calls</string>
     <string name="SettingsCallsInfo">Recent calls, new call</string>
+    <string name="PembaruanJudul">App update</string>
+    <string name="PembaruanVersi">Version %1$s</string>
+    <string name="PembaruanTersedia">Appakabar %1$s is available</string>
+    <string name="PembaruanAjakan">You can download and install the new version right here. Your account and chats stay.</string>
+    <string name="PembaruanLihat">See update</string>
+    <string name="PembaruanNanti">Later</string>
+    <string name="PembaruanKetuk">Tap to update</string>
+    <string name="PembaruanGagalUnduh">Couldn\'t download the update. Check your internet and try again.</string>
+    <string name="PembaruanGagalPasang">Couldn\'t install the update. Please try again.</string>
+    <string name="PembaruanMemasang">Installing… Tap Update if Android asks.</string>
+    <string name="PembaruanMengunduh">Downloading %1$s</string>
+    <string name="PembaruanDari">You have %1$s · Size %2$s</string>
+    <string name="PembaruanMemeriksa">Checking for the latest version…</string>
+    <string name="PembaruanTerbaru">You have the latest version.</string>
+    <string name="PembaruanGagalCek">Couldn\'t check for updates. Check your internet and try again.</string>
+    <string name="PembaruanPeriksa">Check again</string>
+    <string name="PembaruanPasang">Download and install</string>
+    <string name="PembaruanIzinJudul">Allow updates</string>
+    <string name="PembaruanIzin">Allow Appakabar to install apps, then come back and tap Download and install. You only need to do this once.</string>
+    <string name="PembaruanBukaSetelan">Open settings</string>
+    <string name="AkunResmi">Official Appakabar account</string>
+    <string name="FotoPilih">Choose a photo or video</string>
+    <string name="FotoLain">Browse</string>
+    <string name="FotoOke">OK</string>
+    <string name="FotoKosong">No photos or videos on this phone yet.</string>
 </resources>

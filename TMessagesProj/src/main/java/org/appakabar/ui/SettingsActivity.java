@@ -461,18 +461,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         versionView.setPadding(dp(21), dp(10), dp(21), dp(10));
         versionView.setGravity(Gravity.CENTER);
         ThemeBind.selectorBackground(versionView, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
-        versionView.setOnClickListener(v -> {
-            versionViewPressCount++;
-            if (versionViewPressCount < 2 && !BuildVars.DEBUG_PRIVATE_VERSION) {
-                try {
-                    Toast.makeText(getParentActivity(), getString(R.string.DebugMenuLongPress), Toast.LENGTH_SHORT).show();
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-                return;
-            }
-            presentFragment(new DebugSettingsActivity());
-        });
+        versionView.setOnClickListener(v -> presentFragment(new id.appakabar.Pembaruan()));
 
         navigationBar = new View(context);
 //        fragmentView.addView(navigationBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
@@ -685,6 +674,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         if (avatarGooey == null || searchItem != null && searchItem.isSearchFieldVisible2() || avatarHideShown <= 0 || avatarHideShown >= 1) {
             return;
         }
+        // daftar yang pendek mentok di bawah sebelum fotonya tersembunyi: menggulir lagi hanya membuat layar bergoyang tanpa henti
+        if (!listView.canScrollVertically(1)) {
+            return;
+        }
         if (avatarHideShown >= 0.5f) {
             listView.smoothScrollBy(0, (int) -(avatarShownY - avatarListY), CubicBezierInterpolator.EASE_OUT_QUINT);
         } else {
@@ -803,6 +796,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
+        items.add(SettingCell.Factory.of(32, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_download, getString(R.string.PembaruanJudul), id.appakabar.Pembaruan.ringkas()));
         if (id.appakabar.Jembatan.get(currentAccount).admin()) {
             items.add(UItem.asShadow(null));
             items.add(SettingCell.Factory.of(30, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.outline_shield_check, getString(R.string.AdminAppakabar), getString(R.string.AdminAppakabarInfo)));
@@ -847,6 +841,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
 
         items.add(UItem.asCustomShadow(versionView));
+        items.add(UItem.asSpace(dp(id.appakabar.Jembatan.get(currentAccount).admin() ? 64 : 150))); // ruang supaya foto di atas bisa mengecil sampai selesai
     }
 
     private void presentSettingFragment(BaseFragment fragment) {
@@ -934,6 +929,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 31:
                 presentSettingFragment(new CallLogActivity());
+                break;
+            case 32:
+                presentSettingFragment(new id.appakabar.Pembaruan());
                 break;
             case 30:
                 if (getParentActivity() != null) getParentActivity().startActivity(new android.content.Intent(getParentActivity(), id.appakabar.AdminActivity.class));

@@ -1931,6 +1931,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 } else if (Intent.ACTION_VIEW.equals(intent.getAction())) {
                     Uri data = id.appakabar.Aksi.ubah(intent.getData());
+                    if (id.appakabar.Pembaruan.tautan(data)) { AndroidUtilities.runOnUIThread(id.appakabar.Pembaruan::buka, 400); return false; }
 
                     final LinkManager linkManager = new LinkManager(this, intentAccount[0], progress, openedAppakabar);
                     if (linkManager.handle(data)) {
@@ -6136,6 +6137,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     private boolean firstAppUpdateCheck = true;
     public void checkAppUpdate(boolean force, Browser.Progress progress) {
+        if (progress != null) progress.end();
+        if (force) id.appakabar.Pembaruan.buka(); else id.appakabar.Pembaruan.cek(this);
+        if (true) return; // rilis Appakabar punya layar pembaruannya sendiri
         if (!ApplicationLoader.isStandaloneBuild() && !ApplicationLoader.isBetaBuild()) {
             return;
         }

@@ -1,5 +1,6 @@
 package org.appakabar.ui.Stories;
 
+import id.appakabar.Aksi;
 import static org.appakabar.messenger.AndroidUtilities.dp;
 import static org.appakabar.messenger.AndroidUtilities.lerp;
 import static org.appakabar.messenger.LocaleController.getString;
@@ -1991,7 +1992,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                             name = name.substring(0, index);
                         }
                         String finalName = name;
-                        if (!UserObject.isService(dialogId) && !isBotsPreview()) {
+                        if (!(UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId)) && !isBotsPreview()) {
                             if (!muted) {
                                 ActionBarMenuSubItem item = ActionBarMenuItem.addItem(popupLayout, R.drawable.msg_mute, getString(R.string.NotificationsStoryMute2), false, resourcesProvider);
                                 item.setOnClickListener(v -> {
@@ -2169,7 +2170,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                         addViewStatistics(popupLayout, currentStory.storyItem);
 
                         if (false) { // laporan status belum disambungkan ke server
-                            if (!UserObject.isService(dialogId) && !isBotsPreview()) {
+                            if (!(UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId)) && !isBotsPreview()) {
                                 ActionBarMenuItem.addItem(popupLayout, R.drawable.msg_report, getString(R.string.ReportChat), false, resourcesProvider).setOnClickListener(v -> {
                                     if (storyViewer != null) storyViewer.setOverlayVisible(true);
                                     ReportBottomSheet.openStory(currentAccount, getContext(), currentStory.storyItem, BulletinFactory.of(storyContainer, resourcesProvider), resourcesProvider, status -> {
@@ -3969,7 +3970,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                     }
                 };
                 TLRPC.Chat chat = isChannel ? MessagesController.getInstance(currentAccount).getChat(-dialogId) : null;
-                final boolean canRepost = !DISABLE_STORY_REPOSTING && MessagesController.getInstance(currentAccount).storiesEnabled() && (!isChannel && !UserObject.isService(dialogId) || ChatObject.isPublic(chat));
+                final boolean canRepost = !DISABLE_STORY_REPOSTING && MessagesController.getInstance(currentAccount).storiesEnabled() && (!isChannel && !(UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId)) || ChatObject.isPublic(chat));
                 shareAlert = new ShareAlert(storyViewer.fragment.getContext(), null, null, link, null, false, link, null, false, false, canRepost, null, shareResourceProvider) {
 
                     @Override
@@ -4184,9 +4185,11 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             } else {
                 final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
                 if (user != null && user.verified) {
-                    Drawable verifyDrawable = ContextCompat.getDrawable(getContext(), R.drawable.verified_profile).mutate();
-                    verifyDrawable.setAlpha(255);
-                    CombinedDrawable drawable = new CombinedDrawable(verifyDrawable, null);
+                    Drawable verifyDrawable = ContextCompat.getDrawable(getContext(), R.drawable.verified_area).mutate();
+                    verifyDrawable.setColorFilter(new android.graphics.PorterDuffColorFilter(0xff2f8ff0, android.graphics.PorterDuff.Mode.SRC_IN)); // centang biru
+                    Drawable checkDrawable = ContextCompat.getDrawable(getContext(), R.drawable.verified_check).mutate();
+                    checkDrawable.setColorFilter(new android.graphics.PorterDuffColorFilter(0xffffffff, android.graphics.PorterDuff.Mode.SRC_IN));
+                    CombinedDrawable drawable = new CombinedDrawable(verifyDrawable, checkDrawable);
                     drawable.setFullsize(true);
                     drawable.setCustomSize(AndroidUtilities.dp(16), AndroidUtilities.dp(16));
                     headerView.titleView.setRightDrawable(drawable);
@@ -4365,7 +4368,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             }
             updatePosition();
             if (chatActivityEnterView != null) {
-                chatActivityEnterView.setVisibility(!isBotsPreview() && !UserObject.isService(dialogId) ? View.VISIBLE : View.GONE);
+                chatActivityEnterView.setVisibility(!isBotsPreview() && !(UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId)) ? View.VISIBLE : View.GONE);
                 chatActivityEnterView.setLiveComment(currentStory.isLive, disabledPaidFeatures(true));
                 chatActivityEnterView.setSuggestionButtonVisible(currentStory.isLive && !disabledPaidFeatures(true) && (keyboardVisible || chatActivityEnterView.emojiViewVisible), true);
                 chatActivityEnterView.getEditField().setText(storyViewer.getDraft(dialogId, currentStory.storyItem));
@@ -5104,6 +5107,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 if (allowShare) {
                     allowShare = currentStory.storyItem.pinned || !StoriesUtilities.isExpired(currentAccount, currentStory.storyItem);
                 }
+                if (Aksi.resmi(currentAccount, dialogId)) allowShare = allowShareLink = false; // status resmi hanya untuk dilihat dan disukai
                 allowRepost = allowShare;
                 if (allowRepost && isChannel) {
                     final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
@@ -5412,7 +5416,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                 createPaidReactionsButton();
                 createMuteButton();
                 chatActivityEnterView.setVisibility(View.VISIBLE);
-            } else if ((UserObject.isService(dialogId) || isBotsPreview()) && chatActivityEnterView != null) {
+            } else if (((UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId)) || isBotsPreview()) && chatActivityEnterView != null) {
                 chatActivityEnterView.setVisibility(View.GONE);
             } else if (!isSelf && (!isChannel || isGroup && (ChatObject.canSendPlain(chat) || ChatObject.isPossibleRemoveChatRestrictionsByBoosts(chat))) && chatActivityEnterView != null) {
                 if (chatActivityEnterView == null) {
@@ -5463,8 +5467,9 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             if (unsupportedContainer != null) {
                 unsupportedContainer.setVisibility(View.GONE);
             }
-            if (UserObject.isService(dialogId)) {
+            if ((UserObject.isService(dialogId) || Aksi.resmi(currentAccount, dialogId))) {
                 createReplyDisabledView();
+                replyDisabledTextView.setText(Aksi.resmi(currentAccount, dialogId) ? "" : getString(R.string.StoryReplyDisabled));
                 replyDisabledTextView.setVisibility(View.VISIBLE);
             } else if (replyDisabledTextView != null) {
                 replyDisabledTextView.setVisibility(View.GONE);

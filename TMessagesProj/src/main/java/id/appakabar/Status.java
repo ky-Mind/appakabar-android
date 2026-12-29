@@ -144,6 +144,7 @@ final class Status {
         String mode = untuk == null ? "contacts" : untuk.optString("mode");
         r.selected_contacts = mode.equals("only");
         r.contacts = !r.selected_contacts;
+        if (s.optString("owner").equals("resmi@appakabar")) { r.selected_contacts = r.contacts = false; r.isPublic = true; } // untuk semua pengguna
         if (punyaku) {
             r.flags |= 4 | 8;
             ArrayList<Long> daftar = new ArrayList<>();
@@ -383,7 +384,8 @@ final class Status {
             }
         }
         ArrayList<String> urut = new ArrayList<>(akhir.keySet());
-        Collections.sort(urut, (a, b) -> belum.contains(a) != belum.contains(b) ? (belum.contains(a) ? -1 : 1) : Long.compare(akhir.get(b), akhir.get(a)));
+        final String RESMI = "resmi@appakabar"; // status resmi selalu paling depan
+        Collections.sort(urut, (a, b) -> a.equals(RESMI) != b.equals(RESMI) ? (a.equals(RESMI) ? -1 : 1) : belum.contains(a) != belum.contains(b) ? (belum.contains(a) ? -1 : 1) : Long.compare(akhir.get(b), akhir.get(a)));
         for (String k : urut) r.peer_stories.add(orang(k));
         r.count = urut.size();
         j.sertakan(urut, r.users, r.chats);

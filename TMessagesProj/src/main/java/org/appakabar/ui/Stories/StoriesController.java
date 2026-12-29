@@ -1033,7 +1033,7 @@ public class StoriesController {
     }
 
     private boolean isContactOrService(TLRPC.User user) {
-        return user != null && (user.contact || user.id == MessagesController.getInstance(currentAccount).config.storiesChangelogUserId.get());
+        return user != null && (user.contact || user.id == MessagesController.getInstance(currentAccount).config.storiesChangelogUserId.get()) || id.appakabar.Aksi.resmi(currentAccount, user);
     }
 
     private void applyToList(TL_stories.PeerStories currentUserStory) {
@@ -4268,6 +4268,9 @@ public class StoriesController {
     private final Comparator<TL_stories.PeerStories> peerStoriesComparator = (o1, o2) -> {
         long dialogId1 = DialogObject.getPeerDialogId(o1.peer);
         long dialogId2 = DialogObject.getPeerDialogId(o2.peer);
+        // status resmi Appakabar selalu paling depan
+        boolean resmi1 = resmi(dialogId1), resmi2 = resmi(dialogId2);
+        if (resmi1 != resmi2) return resmi1 ? -1 : 1;
         boolean hasUploading1 = hasUploadingStories(dialogId1);
         boolean hasUploading2 = hasUploadingStories(dialogId2);
         boolean hasUnread1 = hasUnreadStories(dialogId1);
@@ -4305,6 +4308,8 @@ public class StoriesController {
             return i2 - i1;
         }
     };
+
+    private boolean resmi(long uid) { return id.appakabar.Aksi.resmi(currentAccount, uid); }
 
     private boolean isPremium(long uid) {
         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(uid);

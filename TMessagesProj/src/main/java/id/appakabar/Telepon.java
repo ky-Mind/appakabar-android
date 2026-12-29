@@ -131,7 +131,7 @@ public final class Telepon {
                         if (y.equals("handled")) urus = true;
                     }
                     if (batal || urus) { // sudah lewat sebelum sampai ke HP ini
-                        if (catat(usai, id) && !urus) luput(akun, dari, d.optBoolean("video"));
+                        catat(usai, id); // pesan "panggilan tak terjawab" dikirim server ke dalam chat
                         continue;
                     }
                     masuk(akun, dari, id, d);
@@ -194,7 +194,6 @@ public final class Telepon {
         catat(usai, p.id);
         hentiDering();
         TeleponLayanan.padam();
-        if (!p.keluar && !p.diangkat && !p.urus) luput(p.akun, p.lawan, p.video);
         tombol(LaunchActivity.instance);
         AndroidUtilities.runOnUIThread(() -> { if (riwayat != null) riwayat.run(); }, 1200);
     }
@@ -363,19 +362,6 @@ public final class Telepon {
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.setLargeIcon(foto(p.akun, p.lawan))
             .addAction(new Notification.Action.Builder(Icon.createWithResource(c(), R.drawable.ic_call_notification_decline), t(R.string.TeleponAkhiri), akhiri).build()).build();
-    }
-
-    private static void luput(int akun, String dari, boolean video) {
-        try {
-            Intent i = new Intent(c(), LaunchActivity.class).setAction("com.tmessages.openchat" + dari.hashCode()).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra("userId", Jembatan.get(akun).no(dari)).putExtra("currentAccount", akun);
-            int no = NOTIF_LUPUT + 10 + (dari.hashCode() & 0xffff);
-            nm().notify("luput" + akun, no, pembuat("telepon-luput", R.string.TeleponKanalLuput, NotificationManager.IMPORTANCE_DEFAULT, akun, false)
-                .setSmallIcon(R.drawable.notification).setColor(0xFF79A10B).setContentTitle(nama(akun, dari))
-                .setContentText(t(video ? R.string.TeleponVideoLuput : R.string.TeleponSuaraLuput)).setLargeIcon(foto(akun, dari))
-                .setCategory(Notification.CATEGORY_MISSED_CALL).setAutoCancel(true).setShowWhen(true).setWhen(System.currentTimeMillis())
-                .setContentIntent(PendingIntent.getActivity(c(), no, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
-        } catch (Exception e) { FileLog.e(e); }
     }
 
     /** Tombol Tolak dan Akhiri di notifikasi. */

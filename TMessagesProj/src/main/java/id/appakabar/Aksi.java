@@ -360,6 +360,10 @@ public final class Aksi {
     }
 
     /** Apakah ini tautan kontak atau undangan grup Appakabar. */
+    /** Chat resmi Appakabar hanya mengirim kabar; tidak bisa dibalas atau ditelepon. */
+    public static boolean resmi(int akun, TLRPC.User u) { return u != null && resmi(akun, u.id); }
+    public static boolean resmi(int akun, long id) { return id > 0 && "resmi@appakabar".equals(Jembatan.get(akun).email(id)); }
+
     public static boolean milik(String t) {
         try { Uri u = Uri.parse(t.trim()); return ubah(u) != u; } catch (Exception e) { return false; }
     }

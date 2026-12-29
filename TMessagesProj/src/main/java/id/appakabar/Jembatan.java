@@ -272,10 +272,11 @@ public final class Jembatan {
         u.flags = 1 | 2;
         u.self = email.equals(aku);
         u.contact = u.mutual_contact = !u.self && kontak.contains(email);
-        u.verified = p != null && p.optBoolean("resmi");
-        String av = p == null ? "" : p.optString("avatar");
+        u.verified = p != null && (p.optBoolean("resmi") || p.optBoolean("centang"));
+        boolean resmi = p != null && p.optBoolean("resmi");
+        String av = p == null ? "" : resmi ? RESMI : p.optString("avatar");
         u.photo = av.isEmpty() ? new TLRPC.TL_userProfilePhotoEmpty() : Berkas.profil(no("a:" + av));
-        u.status = kehadiran(u.self || p != null && p.optBoolean("online"), p == null ? 0 : p.optLong("last_seen"));
+        u.status = resmi ? new TLRPC.TL_userStatusEmpty() : kehadiran(u.self || p != null && p.optBoolean("online"), p == null ? 0 : p.optLong("last_seen"));
         u.flags |= 32 | 64;
         return u;
     }
@@ -379,7 +380,8 @@ public final class Jembatan {
 
     private TLRPC.Message msg(JSONObject m) {
         boolean sys = m.optString("kind").equals("sys");
-        TLRPC.Message r = sys ? new TLRPC.TL_messageService() : new TLRPC.TL_message();
+        JSONObject telepon = m.optString("kind").equals("text") ? m.optJSONObject("call") : null;
+        TLRPC.Message r = sys || telepon != null ? new TLRPC.TL_messageService() : new TLRPC.TL_message();
         r.id = m.optInt("id");
         r.date = (int) (m.optLong("ts") / 1000);
         r.peer_id = peer(chatDari(m));
@@ -391,6 +393,17 @@ public final class Jembatan {
         if (sys) {
             TLRPC.TL_messageActionCustomAction a = new TLRPC.TL_messageActionCustomAction();
             a.message = m.optString("text");
+            r.action = a;
+            r.message = "";
+            return r;
+        }
+        if (telepon != null) {
+            String hasil = telepon.optString("outcome");
+            TLRPC.TL_messageActionPhoneCall a = new TLRPC.TL_messageActionPhoneCall();
+            a.video = telepon.optBoolean("video");
+            a.duration = telepon.optInt("dur");
+            a.reason = hasil.equals("answered") ? new TLRPC.TL_phoneCallDiscardReasonHangup() : hasil.equals("busy") || hasil.equals("declined") ? new TLRPC.TL_phoneCallDiscardReasonBusy() : new TLRPC.TL_phoneCallDiscardReasonMissed();
+            a.flags = 1 | 2;
             r.action = a;
             r.message = "";
             return r;
@@ -419,6 +432,20 @@ public final class Jembatan {
             r.flags |= 4;
         }
         if (m.optBoolean("edited")) { r.edit_date = r.date; r.flags |= 32768; }
+        JSONObject tautan = m.optJSONObject("link");
+        if (tautan != null && tautan.optString("url").startsWith("https://")) { // tombol di bawah pesan resmi
+            org.appakabar.tgnet.tl.TL_keyboard.TL_inlineButtonTypeUrl u = new org.appakabar.tgnet.tl.TL_keyboard.TL_inlineButtonTypeUrl();
+            u.url = tautan.optString("url");
+            org.appakabar.tgnet.tl.TL_keyboard.TL_keyboardInlineButton b = new org.appakabar.tgnet.tl.TL_keyboard.TL_keyboardInlineButton();
+            b.text = tautan.optString("label", u.url);
+            b.type = u;
+            org.appakabar.tgnet.tl.TL_keyboard.TL_keyboardInlineButtonRow baris = new org.appakabar.tgnet.tl.TL_keyboard.TL_keyboardInlineButtonRow();
+            baris.buttons.add(b);
+            TLRPC.TL_replyInlineMarkup papan = new TLRPC.TL_replyInlineMarkup();
+            papan.rows.add(baris);
+            r.reply_markup = papan;
+            r.flags |= 64;
+        }
         return r;
     }
 
@@ -1099,6 +1126,17 @@ public final class Jembatan {
         return r;
     }
 
+    /** Foto akun resmi: logo Appakabar yang ikut di dalam aplikasi. */
+    static final String RESMI = "~resmi";
+    private static byte[] logo() throws Exception {
+        try (java.io.InputStream i = org.appakabar.messenger.ApplicationLoader.applicationContext.getAssets().open("resmi.jpg")) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toByteArray();
+        }
+    }
+
     private TLObject unduh(TLRPC.TL_upload_getFile q) throws Exception {
         String nama = Berkas.nama(q.location.file_reference);
         if (q.location instanceof TLRPC.TL_inputPeerPhotoFileLocation) {
@@ -1107,6 +1145,7 @@ public final class Jembatan {
             nama = k != null && k.startsWith("a:") ? k.substring(2) : null;
         }
         if (nama == null) throw new Gagal(400, "LOCATION_INVALID");
+        if (nama.equals(RESMI)) return Reaksi.potong(logo(), q.offset, q.limit);
         if (nama.startsWith(Reaksi.GAMBAR)) return Reaksi.potong(Reaksi.isi(nama.substring(Reaksi.GAMBAR.length())), q.offset, q.limit);
         if (nama.startsWith(Status.TEKS)) return status.unduh(nama, q.offset, q.limit);
         return berkas.ambil(nama, q.offset, q.limit);

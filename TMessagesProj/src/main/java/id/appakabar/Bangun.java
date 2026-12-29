@@ -174,6 +174,7 @@ public final class Bangun {
             ui.postDelayed(selesai, 20000);
             ambil(selesai);
             daftar();
+            new Thread(Pembaruan::latar).start();
             return true;
         }
         @Override public void onNetworkChanged(JobParameters p) { }

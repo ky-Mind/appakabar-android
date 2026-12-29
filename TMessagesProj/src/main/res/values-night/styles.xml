@@ -22,7 +22,7 @@
         <item name="android:colorPrimary">#232a1e</item>
         <item name="android:navigationBarColor">#000000</item>
         <item name="android:forceDarkAllowed">false</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_appakabar</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ak_logo_ketuk</item>
         <item name="android:windowSplashScreenAnimationDuration">@integer/splash_screen_duration</item>
         <item name="android:windowSplashScreenBackground">#1b2017</item>
         <item name="android:windowSplashScreenBrandingImage">@drawable/ak_tanda</item>

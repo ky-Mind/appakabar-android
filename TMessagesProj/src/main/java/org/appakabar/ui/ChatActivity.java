@@ -9,6 +9,7 @@
 package org.appakabar.ui;
 
 import org.appakabar.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import id.appakabar.Aksi;
 import static org.appakabar.messenger.AndroidUtilities.dp;
 import static org.appakabar.messenger.AndroidUtilities.lerp;
 import static org.appakabar.messenger.LocaleController.formatPluralStringComma;
@@ -8742,7 +8743,7 @@ public class ChatActivity extends BaseFragment implements
                     builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
                     showDialog(builder.create());
                 }
-            } else if (UserObject.isReplyUser(currentUser)) {
+            } else if ((UserObject.isReplyUser(currentUser) || Aksi.resmi(currentAccount, currentUser))) {
                 toggleMute(true);
             } else if (currentUser != null && currentUser.bot && botUser != null) {
                 if (botUser.length() != 0) {
@@ -24732,7 +24733,7 @@ public class ChatActivity extends BaseFragment implements
             });
         } else if (id == NotificationCenter.notificationsSettingsUpdated) {
             updateTitleIcons();
-            if (ChatObject.isChannel(currentChat) || UserObject.isReplyUser(currentUser) || currentUser != null && currentUser.id == UserObject.VERIFY) {
+            if (ChatObject.isChannel(currentChat) || (UserObject.isReplyUser(currentUser) || Aksi.resmi(currentAccount, currentUser)) || currentUser != null && currentUser.id == UserObject.VERIFY) {
                 updateBottomOverlay();
             }
         } else if (id == NotificationCenter.replyMessagesDidLoad) {
@@ -29389,7 +29390,7 @@ public class ChatActivity extends BaseFragment implements
                         chatActivityEnterView.setButtons(botButtons, false);
                     }
                 }
-            } else if (UserObject.isReplyUser(currentUser)) {
+            } else if ((UserObject.isReplyUser(currentUser) || Aksi.resmi(currentAccount, currentUser))) {
                 if (!getMessagesController().isDialogMuted(dialog_id, getTopicId())) {
                     bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelMuteNoCaps), false);
                 } else {
@@ -29526,7 +29527,7 @@ public class ChatActivity extends BaseFragment implements
                 chatActivityEnterView.setVisibility(View.INVISIBLE);
             } else if (chatMode == MODE_PINNED ||
                     currentChat != null && (!ChatObject.isMonoForum(currentChat) || !isSubscriberSuggestions) && ((ChatObject.isNotInChat(currentChat) && !UserObject.isBotForum(currentUser) || !ChatObject.canWriteToChat(currentChat)) && (currentChat.join_to_send || !isThreadChat() || ChatObject.isForum(currentChat)) || forumTopic != null && forumTopic.closed && !ChatObject.canManageTopic(currentAccount, currentChat, forumTopic) || shouldDisplaySwipeToLeftToReplyInForum()) ||
-                    currentUser != null && (UserObject.isDeleted(currentUser) || userBlocked || UserObject.isReplyUser(currentUser))) {
+                    currentUser != null && (UserObject.isDeleted(currentUser) || userBlocked || (UserObject.isReplyUser(currentUser) || Aksi.resmi(currentAccount, currentUser)))) {
                 if (chatActivityEnterView.isEditingMessage()) {
                     chatActivityEnterView.setVisibility(View.VISIBLE);
                     // AndroidUtilities.updateViewShow(bottomChannelButtonsLayout, false, false, true);
