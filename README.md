@@ -1,40 +1,10 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/ky-Mind/Appakabar-release/main/docs/img/banner.png" alt="Appakabar: chat ringan, cukup pakai email" width="100%">
-</p>
-
-<p align="center">
-  <a href="https://github.com/ky-Mind/Appakabar-release/releases/latest"><img src="https://img.shields.io/github/v/release/ky-Mind/Appakabar-release?style=for-the-badge&label=Unduh%20APK&color=0e1411&labelColor=aacc18&logo=android&logoColor=0e1411" alt="Unduh APK terbaru"></a>
-  <a href="https://appakabar.xianzing.my.id/"><img src="https://img.shields.io/badge/Buka-Versi%20web-0e1411?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=34470e" alt="Buka versi web"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-GPL%20v2%2B-5c8a45?style=for-the-badge" alt="GPL v2 atau lebih baru"></a>
-</p>
-
 # Appakabar untuk Android
 
-Kode sumber aplikasi Android **Appakabar**, aplikasi chat dari **KyMind** yang cukup memakai email, tanpa nomor telepon. Versi kode saat ini: **3.10.5**. APK siap pasang ada di [Appakabar-release](https://github.com/ky-Mind/Appakabar-release/releases/latest).
+Kode sumber aplikasi chat Appakabar, versi 3.10.5.
 
-Aplikasi ini turunan dari Telegram untuk Android 13.4.6 (GPL v2 atau lebih baru), sudah diubah: nama, tampilan, dan sambungannya memakai server Appakabar. Appakabar tidak berafiliasi dengan Telegram.
+**[Unduh APK](https://github.com/ky-Mind/Appakabar-release/releases/latest)** · [Versi web](https://appakabar.xianzing.my.id/) · [Fitur](https://github.com/ky-Mind/Appakabar-release#fitur) · [Catatan versi](https://github.com/ky-Mind/Appakabar-release/releases)
 
-## Yang baru di 3.10.5
-
-- **Subscribe**: halaman Premium, centang biru, atau keduanya dalam satu paket
-- **Pesan berformat kaya**: judul, tabel, daftar, dan rumus dalam satu pesan
-- **Editor AI**: perbaiki, terjemahkan, ganti gaya, buat gaya sendiri, dan tulis dengan AI
-- **Terjemahkan pesan** dari menu pesan, dengan pilihan bahasa
-- **Cari emoji** dengan kata Indonesia atau Inggris, tanpa internet
-- **Draf panjang** tidak hilang saat pindah aplikasi
-
-Catatan tiap versi ada di [halaman rilis](https://github.com/ky-Mind/Appakabar-release/releases).
-
-## Fitur utama
-
-- Chat pribadi dan grup, status 24 jam, dan arsip
-- Panggilan suara dan video lewat WebRTC
-- Masuk di web dengan memindai QR, dan daftar perangkat yang berubah sendiri
-- Kartu QR profil dengan pilihan warna dan emoji
-- Pesan sekali lihat dan pesan berwaktu
-- Pembaruan langsung dari dalam aplikasi
-
-Daftar lengkapnya ada di [README rilis](https://github.com/ky-Mind/Appakabar-release#fitur).
+Turunan dari Telegram untuk Android 13.4.6 yang sudah diubah: nama, tampilan, dan sambungannya memakai server Appakabar. Tidak berafiliasi dengan Telegram. Kode server dan web tidak termasuk di repo ini.
 
 ## Membangun
 
@@ -58,8 +28,6 @@ Hasilnya: `TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk`. Bu
 | `TMessagesProj/jni` | Kode native dan pustaka pihak ketiga |
 | `TMessagesProj_Modules` | Pemutar media, WebRTC, dan penampil rumus |
 | `TMessagesProj_AppStandalone` | Pembungkus APK |
-
-Repo ini hanya berisi aplikasi Android. Kode server dan web tidak termasuk.
 
 Asal dan versi komponen pihak ketiga ada di `KOMPONEN.md`.
 
