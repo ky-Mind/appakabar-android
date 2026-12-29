@@ -4,20 +4,20 @@ build/
 obj/
 *.iml
 local.properties
-TMessagesProj/.cxx/
-TMessagesProj/jniLibs/
-TMessagesProj/jniRes/
+AppakabarMessage/.cxx/
+AppakabarMessage/jniLibs/
+AppakabarMessage/jniRes/
 **/.DS_Store
-TMessagesProj/afat/
-TMessagesProj_App/afat/
-TMessagesProj_AppHockeyApp/afat/
-TMessagesProj_AppStandalone/afat/
-TMessagesProj_AppHuawei/afat/
-TMessagesProj/jni/ffmpeg/build_android
+AppakabarMessage/afat/
+AppakabarMessage_App/afat/
+AppakabarMessage_AppHockeyApp/afat/
+AppakabarMessage_AppStandalone/afat/
+AppakabarMessage_AppHuawei/afat/
+AppakabarMessage/jni/ffmpeg/build_android
 
 .kotlin/
 
 # kunci uji, dibuat ulang per PC
-TMessagesProj/config/appakabar-uji.keystore
+AppakabarMessage/config/appakabar-uji.keystore
 
 build-uji.log

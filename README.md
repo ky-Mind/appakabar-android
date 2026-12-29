@@ -12,22 +12,22 @@ Turunan dari Telegram untuk Android 13.4.6 yang sudah diubah: nama, tampilan, da
 
 Butuh JDK 21, Android SDK 36, NDK 27.2.12479018, CMake 3.22.1, dan Gradle 9.9.2 (alamatnya di awal `bangun.sh`). Buat dulu kunci tanda tangan uji milikmu sendiri:
 
-    keytool -genkeypair -keystore TMessagesProj/config/appakabar-uji.keystore -alias uji -keyalg RSA -keysize 2048 -validity 10000
+    keytool -genkeypair -keystore AppakabarMessage/config/appakabar-uji.keystore -alias uji -keyalg RSA -keysize 2048 -validity 10000
 
-lalu sesuaikan kata sandinya di `TMessagesProj_AppStandalone/build.gradle`. `RILIS=1 ./bangun.sh` membangun varian umum (paket `id.appkabar`).
+lalu sesuaikan kata sandinya di `AppakabarMessage_AppStandalone/build.gradle`. `RILIS=1 ./bangun.sh` membangun varian umum (paket `id.appkabar`).
 
-Hasilnya: `TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk`. Build pertama lama karena kode native ikut dibangun.
+Hasilnya: `AppakabarMessage_AppStandalone/build/outputs/apk/afat/debug/app.apk`. Build pertama lama karena kode native ikut dibangun.
 
 ## Isi
 
 | Folder | Isi |
 | --- | --- |
-| `TMessagesProj/src/main/java/id/appakabar` | Penghubung ke server Appakabar: masuk, chat, status, panggilan, QR, Subscribe, Editor AI, admin, layar pembuka |
-| `TMessagesProj/src/main/assets/emoji-kata.txt` | Kata kunci emoji bahasa Indonesia dan Inggris |
-| `TMessagesProj/src/main/java/org/appakabar` | Layar, animasi, dan mesin aplikasi |
-| `TMessagesProj/jni` | Kode native dan pustaka pihak ketiga |
-| `TMessagesProj_Modules` | Pemutar media, WebRTC, dan penampil rumus |
-| `TMessagesProj_AppStandalone` | Pembungkus APK |
+| `AppakabarMessage/src/main/java/id/appakabar` | Penghubung ke server Appakabar: masuk, chat, status, panggilan, QR, Subscribe, Editor AI, admin, layar pembuka |
+| `AppakabarMessage/src/main/assets/emoji-kata.txt` | Kata kunci emoji bahasa Indonesia dan Inggris |
+| `AppakabarMessage/src/main/java/org/appakabar` | Layar, animasi, dan mesin aplikasi |
+| `AppakabarMessage/jni` | Kode native dan pustaka pihak ketiga |
+| `AppakabarMessage_Modules` | Pemutar media, WebRTC, dan penampil rumus |
+| `AppakabarMessage_AppStandalone` | Pembungkus APK |
 
 Asal dan versi komponen pihak ketiga ada di `KOMPONEN.md`.
 

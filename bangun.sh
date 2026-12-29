@@ -1,6 +1,6 @@
 #!/bin/bash
 # Bangun APK uji dengan hemat memori: kode native dulu (3 proses), lalu Java, tidak bersamaan.
-# Berhenti sendiri bila memori hampir habis. Pakai: ./bangun.sh  -> hasil di TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk
+# Berhenti sendiri bila memori hampir habis. Pakai: ./bangun.sh  -> hasil di AppakabarMessage_AppStandalone/build/outputs/apk/afat/debug/app.apk
 cd "$(dirname "$0")" || exit 1
 G=~/.cache/appakabar-tg/gradle-9.9.2/bin/gradle
 L=${LOG:-build-uji.log}; : > "$L"
@@ -19,5 +19,5 @@ langkah() { # $1 = memori gradle, sisanya = tugas
     $G --stop >/dev/null 2>&1
     return $k
 }
-langkah 1500m :TMessagesProj:externalNativeBuildDebug && langkah ${JAVA_MEM:-2600m} :TMessagesProj_AppStandalone:assembleAfatDebug ${RILIS:+-PRILIS=1}
+langkah 1500m :AppakabarMessage:externalNativeBuildDebug && langkah ${JAVA_MEM:-2600m} :AppakabarMessage_AppStandalone:assembleAfatDebug ${RILIS:+-PRILIS=1}
 k=$?; grep -nE 'error:|^e: |FAILED|^BUILD |What went wrong|memori tinggal' "$L" | tail -20; exit $k

@@ -28,7 +28,7 @@ class AppakabarBuildAppPlugin : Plugin<Project> {
     }
 
     override fun apply(project: Project) {
-        val appakabarModule = project.project(":TMessagesProj")
+        val appakabarModule = project.project(":AppakabarMessage")
         val androidComponents =
             project.extensions.findByType(ApplicationAndroidComponentsExtension::class.java)
                 ?: error("Apply com.android.application before org.appakabar.build-app-plugin")

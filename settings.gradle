@@ -1,22 +1,22 @@
 pluginManagement {
-    // media3 (TMessagesProj_Modules/media, Appakabar's fork) is an included build since 1.11.
-    includeBuild('TMessagesProj_Modules/media/build-logic-settings')
+    // media3 (AppakabarMessage_Modules/media, Appakabar's fork) is an included build since 1.11.
+    includeBuild('AppakabarMessage_Modules/media/build-logic-settings')
 }
 
 plugins {
     id 'gradlebuild.media3-settings-logic'
 }
 
-include ':TMessagesProj'
-// include ':TMessagesProj_App'
-// include ':TMessagesProj_AppHuawei'
-// include ':TMessagesProj_AppHockeyApp'
-include ':TMessagesProj_AppStandalone'
-// include ':TMessagesProj_AppTests'
-// Third-party modules, kept in TMessagesProj_Modules (media3 is an included build there, below).
-include ':TMessagesProj_Modules:webrtc'
-include ':TMessagesProj_Modules:jlatexmath'
-project(':TMessagesProj_Modules:jlatexmath').projectDir = file('TMessagesProj_Modules/jlatexmath/jlatexmath')
+include ':AppakabarMessage'
+// include ':AppakabarMessage_App'
+// include ':AppakabarMessage_AppHuawei'
+// include ':AppakabarMessage_AppHockeyApp'
+include ':AppakabarMessage_AppStandalone'
+// include ':AppakabarMessage_AppTests'
+// Third-party modules, kept in AppakabarMessage_Modules (media3 is an included build there, below).
+include ':AppakabarMessage_Modules:webrtc'
+include ':AppakabarMessage_Modules:jlatexmath'
+project(':AppakabarMessage_Modules:jlatexmath').projectDir = file('AppakabarMessage_Modules/jlatexmath/jlatexmath')
 
 dependencyResolutionManagement {
     repositories {
@@ -27,7 +27,7 @@ dependencyResolutionManagement {
 
 // androidx.media3:media3-* dependencies resolve to the modules of the local checkout; their
 // version numbers are ignored.
-def media3Dir = file('TMessagesProj_Modules/media')
+def media3Dir = file('AppakabarMessage_Modules/media')
 
 // The included build looks for the SDK in its own local.properties (git-ignored there).
 // Mirror sdk.dir from ours; without it AGP falls back to ANDROID_HOME, as in the Docker build.

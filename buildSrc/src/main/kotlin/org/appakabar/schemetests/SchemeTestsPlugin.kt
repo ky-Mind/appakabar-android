@@ -18,8 +18,8 @@ import org.appakabar.schemetests.tgnet.TlrpcLayer
 class SchemeTestsPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
-        val tgnetDir = project.rootProject.file("TMessagesProj/src/main/java/org/appakabar/tgnet")
-        val tlrpc = project.rootProject.layout.projectDirectory.file("TMessagesProj/src/main/java/org/appakabar/tgnet/TLRPC.java")
+        val tgnetDir = project.rootProject.file("AppakabarMessage/src/main/java/org/appakabar/tgnet")
+        val tlrpc = project.rootProject.layout.projectDirectory.file("AppakabarMessage/src/main/java/org/appakabar/tgnet/TLRPC.java")
         val generate = project.tasks.register("generateSchemeTests", GenerateSchemeTestsTask::class.java) {
             group = "verification"
             description = "Generates TL models and scheme test cases for androidTest"
@@ -28,7 +28,7 @@ class SchemeTestsPlugin : Plugin<Project> {
             tgnetSources.from(
                 project.fileTree(tgnetDir.resolve("tl")) { include("**/*.java") },
                 tgnetDir.resolve("TLRPC.java"),
-                project.rootProject.file("TMessagesProj_AppStandalone/src/main/java/org/appakabar/tgnet/TL_smsjobs.java"),
+                project.rootProject.file("AppakabarMessage_AppStandalone/src/main/java/org/appakabar/tgnet/TL_smsjobs.java"),
             )
             notLinkedReport.set(project.layout.projectDirectory.file("not_linked_classes.txt"))
         }
