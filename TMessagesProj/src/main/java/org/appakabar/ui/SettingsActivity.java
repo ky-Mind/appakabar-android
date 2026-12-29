@@ -797,6 +797,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(32, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_download, getString(R.string.PembaruanJudul), id.appakabar.Pembaruan.ringkas()));
+        items.add(SettingCell.Factory.of(33, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_premium, getString(R.string.Langganan), getString(id.appakabar.Jembatan.get(currentAccount).premium() ? R.string.LanggananAktif : R.string.LanggananInfo)));
         if (id.appakabar.Jembatan.get(currentAccount).admin()) {
             items.add(UItem.asShadow(null));
             items.add(SettingCell.Factory.of(30, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.outline_shield_check, getString(R.string.AdminAppakabar), getString(R.string.AdminAppakabarInfo)));
@@ -932,6 +933,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 break;
             case 32:
                 presentSettingFragment(new id.appakabar.Pembaruan());
+                break;
+            case 33:
+                id.appakabar.AdminActivity.langganan(getParentActivity());
                 break;
             case 30:
                 if (getParentActivity() != null) getParentActivity().startActivity(new android.content.Intent(getParentActivity(), id.appakabar.AdminActivity.class));

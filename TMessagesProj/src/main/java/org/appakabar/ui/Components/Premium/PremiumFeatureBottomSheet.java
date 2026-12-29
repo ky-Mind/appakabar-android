@@ -584,6 +584,7 @@ public class PremiumFeatureBottomSheet extends BottomSheet implements Notificati
 
     @Override
     public void show() {
+        if (id.appakabar.AdminActivity.langganan(getContext())) return; // paket Appakabar dibeli di halaman Subscribe
         super.show();
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 16);
     }

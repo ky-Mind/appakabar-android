@@ -106,6 +106,7 @@ public final class BulletinFactory {
         if ("STARGIFT_ALREADY_TRANSFERRED".equals(code)) {
             return LocaleController.getString(R.string.GiftErrorAlreadyTransferred);
         }
+        if (code != null && code.indexOf(' ') > 0) return code; // kalimat dari server Appakabar
         return LocaleController.formatString(R.string.UnknownErrorCode, code);
     }
 
@@ -753,6 +754,8 @@ public final class BulletinFactory {
     }
 
     public Bulletin createEmojiBulletin(long emoji_id, String text, String subtext) {
+        final Drawable bawaan = id.appakabar.EditorAi.gambar(emoji_id);
+        if (bawaan != null) return createSimpleBulletin(bawaan, text, subtext);
         final Bulletin.TwoLineBackupLayout layout = new Bulletin.TwoLineBackupLayout(getContext(), resourcesProvider);
         layout.imageView.setAnimatedEmojiDrawable(new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES_LARGE, UserConfig.selectedAccount, emoji_id));
         layout.imageView.setEmojiColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), PorterDuff.Mode.SRC_IN));

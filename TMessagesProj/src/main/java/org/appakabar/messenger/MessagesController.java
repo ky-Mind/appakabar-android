@@ -22055,15 +22055,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean richEditorAllowed() {
-        switch (config.richMessagePosting.get()) {
-            case "premium":
-                return getUserConfig().isPremium();
-            case "enabled":
-                return true;
-            default:
-            case "disabled":
-                return false;
-        }
+        return id.appakabar.Jembatan.get(currentAccount).premium();
     }
 
     /** The news_feed app config: the News main tab offered to this user (else Contacts, and the optional Calls tab, as before it). */

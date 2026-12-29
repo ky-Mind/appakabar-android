@@ -358,9 +358,9 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                         }
                     } else if (firstTranslation) {
                         dismiss();
-                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.TranslationFailedAlert2));
+                        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2)));
                     } else {
-                        BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
+                        BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2))).show();
                         headerView.toLanguageTextView.setText(languageName(toLanguage = prevToLanguage));
                     }
                 });
@@ -394,9 +394,9 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                     adapter.updateMainView(textViewContainer);
                 } else if (firstTranslation) {
                     dismiss();
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.TranslationFailedAlert2));
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2)));
                 } else {
-                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
+                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2))).show();
                     headerView.toLanguageTextView.setText(languageName(toLanguage = prevToLanguage));
                     adapter.updateMainView(textViewContainer);
                 }
@@ -437,9 +437,9 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                     adapter.updateMainView(textViewContainer);
                 } else if (firstTranslation) {
                     dismiss();
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.TranslationFailedAlert2));
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2)));
                 } else {
-                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
+                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(id.appakabar.EditorAi.sebab(err, LocaleController.getString(R.string.TranslationFailedAlert2))).show();
                     headerView.toLanguageTextView.setText(languageName(toLanguage = prevToLanguage));
                     adapter.updateMainView(textViewContainer);
                 }
@@ -1357,44 +1357,36 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 
             final Runnable[] dismiss = new Runnable[1];
 
-            List<String> systemAllLanguages = null;
-//            if ("system".equals(MessagesController.getInstance(currentAccount).translationsManualEnabled)) {
-//                systemAllLanguages = TranslateLanguage.getAllLanguages();
-//            }
-            ArrayList<LocaleController.LocaleInfo> locales = TranslateController.getLocales();
+            // semua bahasa yang dikenal, dengan Indonesia dan Inggris di atas
+            final ArrayList<String> bahasa = new ArrayList<>();
+            bahasa.add("id");
+            bahasa.add("en");
+            for (TranslateController.Language l : TranslateController.getLanguages()) {
+                if (l.code != null && !bahasa.contains(l.code)) bahasa.add(l.code);
+            }
             boolean first = true;
-            for (int i = 0; i < locales.size(); ++i) {
-                LocaleController.LocaleInfo localeInfo = locales.get(i);
-
-                if (
-                    localeInfo.pluralLangCode.equals(fromLanguage) ||
-                    !"remote".equals(localeInfo.pathToFile)
-                ) {
-                    continue;
-                }
-                if (
-                    !TextUtils.equals(toLanguage, localeInfo.pluralLangCode) &&
-                    systemAllLanguages != null && !systemAllLanguages.contains(localeInfo.pluralLangCode)
-                ) {
+            for (int i = 0; i < bahasa.size(); ++i) {
+                final String kode = bahasa.get(i);
+                if (kode.equals(fromLanguage) || languageName(kode) == null) {
                     continue;
                 }
 
-                ActionBarMenuSubItem button = new ActionBarMenuSubItem(getContext(), 2, first, i == locales.size() - 1, resourcesProvider);
-                button.setText(capitalFirst(languageName(localeInfo.pluralLangCode)));
-                button.setChecked(TextUtils.equals(toLanguage, localeInfo.pluralLangCode));
+                ActionBarMenuSubItem button = new ActionBarMenuSubItem(getContext(), 2, first, i == bahasa.size() - 1, resourcesProvider);
+                button.setText(capitalFirst(languageName(kode)));
+                button.setChecked(TextUtils.equals(toLanguage, kode));
                 button.setOnClickListener(e -> {
                     if (dismiss[0] != null) {
                         dismiss[0].run();
                     }
 
-                    if (TextUtils.equals(toLanguage, localeInfo.pluralLangCode)) {
+                    if (TextUtils.equals(toLanguage, kode)) {
                         return;
                     }
 
                     if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
                         prevToLanguage = toLanguage;
                     }
-                    toLanguageTextView.setText(capitalFirst(languageName(toLanguage = localeInfo.pluralLangCode)));
+                    toLanguageTextView.setText(capitalFirst(languageName(toLanguage = kode)));
                     adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
                     setToLanguage(toLanguage);
                     translate();

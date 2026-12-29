@@ -69,6 +69,7 @@ public final class Jembatan {
     private final Status status = new Status(this);
     private final Aksi aksi = new Aksi(this);
     private final Reaksi reaksi = new Reaksi(this);
+    final Kaya kaya = new Kaya(this);
     private final ExecutorService kerja = Executors.newFixedThreadPool(8);
     private final Object kunci = new Object();
     /** Kunci (email atau "g:id") menurut nomor yang dipakai Appakabar. */
@@ -177,7 +178,7 @@ public final class Jembatan {
     private volatile long selisihJam;
     long jamServer() { return System.currentTimeMillis() + selisihJam; }
 
-    private JSONObject api(String jalur, JSONObject isi, int tunggu) throws Exception {
+    JSONObject api(String jalur, JSONObject isi, int tunggu) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(alamat() + jalur).openConnection();
         try {
             c.setConnectTimeout(15000);
@@ -199,7 +200,7 @@ public final class Jembatan {
             if (in != null) { byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); }
             JSONObject r;
             try { r = new JSONObject(o.toString("UTF-8")); } catch (Exception e) { throw new Gagal(kode >= 400 ? kode : 502, "SERVER"); }
-            if (kode >= 400) throw new Gagal(kode, r.optString("error", "SERVER"));
+            if (kode >= 400) throw new Gagal(kode, r.optBoolean("jatah") && !premium() ? "AICOMPOSE_FLOOD_PREMIUM" : r.optString("error", "SERVER"));
             return r;
         } finally { c.disconnect(); }
     }
@@ -246,7 +247,9 @@ public final class Jembatan {
     // ---------- orang dan grup ----------
     private void isiMeta(JSONObject m) {
         JSONObject dulu = pribadi();
+        boolean premiumDulu = premium();
         metaKu = m;
+        if (premiumDulu != premium()) org.appakabar.messenger.AndroidUtilities.runOnUIThread(() -> org.appakabar.messenger.NotificationCenter.getInstance(akun).postNotificationName(org.appakabar.messenger.NotificationCenter.currentUserPremiumStatusChanged));
         synchronized (kunci) {
             orang.clear(); grup.clear(); kontak.clear();
             JSONArray a = m.optJSONArray("profiles");
@@ -258,6 +261,9 @@ public final class Jembatan {
         }
         if (dulu.length() > 0) Rapi.samakan(this, dulu, pribadi());
     }
+
+    /** Ambil ulang profil dan hak akun di latar belakang. */
+    void segarkan() { kerja.execute(() -> { try { ambilMeta(); } catch (Exception e) { FileLog.e(e); } }); }
 
     void ambilMeta() throws Exception {
         JSONObject m = api("/api/meta", null);
@@ -425,8 +431,9 @@ public final class Jembatan {
             }
         }
         if (m.optString("kind").equals("poll")) { r.media = reaksi.polling(m); r.message = ""; }
+        if (m.optString("kind").equals("text") && !m.optString("kaya").isEmpty()) r.rich_message = kaya.baca(m.optString("kaya"));
         if (m.optJSONObject("react") != null) { r.reactions = reaksi.reaksi(m); r.flags |= 1048576; }
-        if (r.media == null) { r.media = new TLRPC.TL_messageMediaEmpty(); r.message = teks(m, r.entities); }
+        if (r.media == null) { r.media = new TLRPC.TL_messageMediaEmpty(); r.message = r.rich_message != null ? "" : teks(m, r.entities); }
         if (!r.entities.isEmpty()) r.flags |= 128;
         r.flags |= 512;
         if (m.optInt("reply") > 0) {
@@ -1217,6 +1224,7 @@ public final class Jembatan {
         String k = kunciDari(q.peer), cid = "t" + Long.toHexString(q.random_id);
         if (k == null) throw new Gagal(400, "PEER_ID_INVALID");
         JSONObject v = o("to", k, "kind", "text", "text", Tebal.tulis(q.message, q.entities), "cid", cid);
+        if (q.rich_message != null) kaya.isi(v, q.rich_message);
         if (q.reply_to instanceof TLRPC.TL_inputReplyToMessage) v.put("reply", ((TLRPC.TL_inputReplyToMessage) q.reply_to).reply_to_msg_id);
         balasStatus(v, q.reply_to);
         synchronized (kunci) { kirimanku.add(cid); }
@@ -1260,6 +1268,7 @@ public final class Jembatan {
         if (isi == null) return null;
         JSONObject m = o("kind", isi[0].equals("bulat") ? "video" : isi[0], "text", isi[1], "bulat", isi[0].equals("bulat"), "ts", System.currentTimeMillis());
         TLRPC.MessageMedia r = berkas.media(m, no("m:" + isi[1].split("\\|")[0]), true, new String[1]);
+        kaya.ingat(r.document);
         if (r instanceof TLRPC.TL_messageMediaDocument) synchronized (siapKirim) { siapKirim.put(r.document.id, isi); }
         return r;
     }
@@ -1299,7 +1308,9 @@ public final class Jembatan {
     }
 
     private TLObject sunting(TLRPC.TL_messages_editMessage q) throws Exception {
-        JSONObject m = api("/api/edit", o("id", q.id, "text", Tebal.tulis(q.message, q.entities)));
+        JSONObject v = o("id", q.id, "text", Tebal.tulis(q.message, q.entities));
+        if (q.rich_message != null) kaya.isi(v, q.rich_message);
+        JSONObject m = api("/api/edit", v);
         TL_update.TL_updateEditMessage u = new TL_update.TL_updateEditMessage();
         synchronized (kunci) { simpan(m); u.message = msg(m); u.pts = maju(q.id); u.pts_count = 1; }
         TLRPC.TL_updates r = new TLRPC.TL_updates();
@@ -1357,6 +1368,8 @@ public final class Jembatan {
     String token() { return token; }
     /** Akun ini boleh membuka halaman admin; server tetap memeriksa ulang setiap permintaan. */
     public boolean admin() { JSONArray a = metaKu.optJSONArray("admin"); return a != null && a.length() > 0; }
+    /** Premium aktif: format kaya terbuka dan jatah Editor AI lebih banyak. Admin selalu Premium. */
+    public boolean premium() { return metaKu.optBoolean("premium"); }
     /** Tulisan KyMind saat aplikasi dibuka, diatur dari halaman admin. */
     boolean tanda() { JSONObject a = metaKu.optJSONObject("app"); return a == null || a.optBoolean("tanda", true); }
 

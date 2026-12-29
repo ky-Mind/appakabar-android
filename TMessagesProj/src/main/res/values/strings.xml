@@ -11207,7 +11207,7 @@
     <string name="AIEditorApply">Apply</string>
     <string name="AIEditorLimitButton">Increase Limit</string>
     <string name="AIEditorLimitTitle">Daily Limit Reached</string>
-    <string name="AIEditorLimitText">Get **Appakabar Premium** for **50x** more AI text transformation per day.</string>
+    <string name="AIEditorLimitText">Get **Appakabar Premium** for **10x** more AI text transformation per day.</string>
     <string name="AIEditorChooseStyle">Choose a style</string>
     <string name="AIEditorOriginalText">Original Text</string>
     <string name="AIEditorFrom">From %s</string>
@@ -11224,7 +11224,7 @@
     <string name="TranslateCopy">Copy Translation</string>
     <string name="TranslateEntireChat">Translate Entire Chat</string>
     <string name="AIEditorToneCreatedTitle">%s Style Created</string>
-    <string name="AIEditorToneCreatedText">Press and hold the style to edit or share the link.</string>
+    <string name="AIEditorToneCreatedText">Press and hold the style to edit or delete it.</string>
     <string name="AIEditorToneAddedTitle">Style Added</string>
     <string name="AIEditorToneAddedText">Tap \'AI\' > \'%s\' when typing your next long message.</string>
     <string name="AIEditorStyleNewCreate">Create</string>
@@ -11235,7 +11235,7 @@
     <string name="AIEditorNewStyle">New Style</string>
     <string name="AIEditorDeleteStyle">Delete Style</string>
     <string name="AIEditorRemoveStyle">Remove Style</string>
-    <string name="AIEditorDeleteStyleText">Are you sure you want to delete this style? It will be removed for everyone who installed it.</string>
+    <string name="AIEditorDeleteStyleText">Are you sure you want to delete this style?</string>
     <string name="AIEditorStyleText">Add this style to instantly\nrewrite your messages.</string>
     <string name="AIEditorUsedBy_one">Used by %d person.</string>
     <string name="AIEditorUsedBy_other">Used by %d people.</string>
@@ -12257,4 +12257,8 @@
     <string name="FotoLain">Browse</string>
     <string name="FotoOke">OK</string>
     <string name="FotoKosong">No photos or videos on this phone yet.</string>
+    <string name="PilihEmojiGaya">Choose an emoji for this style</string>
+    <string name="Langganan">Subscribe</string>
+    <string name="LanggananInfo">Premium and blue check</string>
+    <string name="LanggananAktif">Premium is active</string>
 </resources>

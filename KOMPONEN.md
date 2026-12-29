@@ -28,3 +28,7 @@ TMessagesProj/jni/third_party/libsrtp | https://chromium.googlesource.com/chromi
 TMessagesProj/jni/third_party/sframe | https://github.com/cisco/sframe | 6a37f061f4eda0c6594c91ecf99b5ff498c8c124
 TMessagesProj/jni/third_party/sqlite | https://github.com/sqlite/sqlite.git | 57520227c95396ce39ba6ecaac8d475b78dd3964
 TMessagesProj/jni/mtproto-engine | https://github.com/TelegramMessenger/mtproto-engine.git | 0ba93d87ea300178ad8d2c0f6acdf636163d0000
+
+## Kata kunci emoji
+
+`TMessagesProj/src/main/assets/emoji-kata.txt` disusun dari anotasi emoji Unicode CLDR (bahasa Indonesia dan Inggris), © Unicode, Inc., lisensi Unicode License v3: https://www.unicode.org/license.txt

@@ -502,6 +502,47 @@ public class RichEditorListView extends UniversalRecyclerView {
         }
     }
 
+    /** Pesan kaya dari HTML, tanpa membuka penyuntingnya; medianya diambil dari pesan asal. */
+    public static TL_iv.RichMessage dariHtml(String html, TL_iv.RichMessage asal) {
+        final HashMap<Long, TL_iv.RichText> penulis = new HashMap<>();
+        final List<BlockRow> baris = RichHtml.parse(html, penulis);
+        final TL_iv.RichMessage r = new TL_iv.RichMessage();
+        if (asal != null) {
+            r.rtl = asal.rtl;
+            r.photos.addAll(asal.photos);
+            r.documents.addAll(asal.documents);
+        }
+        for (BlockRow b : baris) {
+            if (isGallery(b.block)) {
+                b.medias = new ArrayList<>();
+                final ArrayList<TL_iv.PageBlock> isi = galleryItems(b.block);
+                for (int i = 0; isi != null && i < isi.size(); i++) b.medias.add(mediaAsal(isi.get(i), r));
+            } else if (mediaNomor(b.block) != 0) {
+                b.media = mediaAsal(b.block, r);
+            }
+        }
+        r.blocks = new Penyusun(baris, penulis).flattenRange(0, baris.size(), false, 0);
+        return r;
+    }
+
+    private static long mediaNomor(TL_iv.PageBlock b) {
+        return b instanceof TL_iv.pageBlockPhoto ? ((TL_iv.pageBlockPhoto) b).photo_id
+            : b instanceof TL_iv.pageBlockVideo ? ((TL_iv.pageBlockVideo) b).video_id
+            : b instanceof TL_iv.pageBlockAudio ? ((TL_iv.pageBlockAudio) b).audio_id
+            : b instanceof TL_iv.pageBlockDocument ? ((TL_iv.pageBlockDocument) b).document_id : 0;
+    }
+
+    private static MediaUploadState mediaAsal(TL_iv.PageBlock b, TL_iv.RichMessage r) {
+        final MediaUploadState m = new MediaUploadState();
+        final long nomor = mediaNomor(b);
+        for (TLRPC.Photo p : r.photos) if (p.id == nomor) { m.photo = p; m.state = MediaUploadState.STATE_DONE; }
+        for (TLRPC.Document d : r.documents) if (d.id == nomor) { m.document = d; m.state = MediaUploadState.STATE_DONE; }
+        m.isVideo = b instanceof TL_iv.pageBlockVideo;
+        m.isAudio = b instanceof TL_iv.pageBlockAudio;
+        m.isDocument = b instanceof TL_iv.pageBlockDocument;
+        return m;
+    }
+
     public void addRichMessage(TL_iv.RichMessage richMessage) {
         if (richMessage == null || richMessage.blocks == null || richMessage.blocks.isEmpty()) return;
         if (history != null) history.flush();
@@ -6173,7 +6214,30 @@ public class RichEditorListView extends UniversalRecyclerView {
     }
 
     private ArrayList<TL_iv.PageBlock> flattenRange(int from, int to, boolean insideDetails) {
-        return flattenRange(from, to, insideDetails, 0);
+        return new Penyusun(rows, quoteAuthors).flattenRange(from, to, insideDetails, 0);
+    }
+
+    /** Menyusun baris menjadi isi pesan. Tidak menyentuh tampilan, jadi bisa dipakai di luar penyunting. */
+    private static final class Penyusun {
+        private final List<BlockRow> rows;
+        private final Map<Long, TL_iv.RichText> quoteAuthors;
+
+        Penyusun(List<BlockRow> rows, Map<Long, TL_iv.RichText> quoteAuthors) {
+            this.rows = rows;
+            this.quoteAuthors = quoteAuthors;
+        }
+
+    private int matchingDetailsEnd(int headerIdx) {
+        int depth = 1;
+        for (int i = headerIdx + 1; i < rows.size(); i++) {
+            final BlockRow r = rows.get(i);
+            if (isDetailsHeader(r)) depth++;
+            else if (r.detailsEnd) {
+                depth--;
+                if (depth == 0) return i;
+            }
+        }
+        return rows.size();
     }
 
     private ArrayList<TL_iv.PageBlock> flattenRange(int from, int to, boolean insideDetails, int quoteDepth) {
@@ -6431,6 +6495,7 @@ public class RichEditorListView extends UniversalRecyclerView {
         } else {
             return unorderedList.items.isEmpty() ? null : unorderedList;
         }
+    }
     }
 
     BlockRow findFocusedRow() {

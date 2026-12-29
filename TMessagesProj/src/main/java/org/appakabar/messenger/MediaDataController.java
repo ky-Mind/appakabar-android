@@ -9329,30 +9329,6 @@ public class MediaDataController extends BaseController {
             HashMap<String, Boolean> resultMap = new HashMap<>();
             String alias = null;
             try {
-                SQLiteCursor cursor;
-                boolean hasAny = false;
-                for (int a = 0; a < langCodes.length; a++) {
-                    cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT alias FROM emoji_keywords_info_v2 WHERE lang = ?", langCodes[a]);
-                    if (cursor.next()) {
-                        alias = cursor.stringValue(0);
-                    }
-                    cursor.dispose();
-                    if (alias != null) {
-                        hasAny = true;
-                    }
-                }
-                if (!hasAny) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        for (int a = 0; a < langCodes.length; a++) {
-                            if (currentFetchingEmoji.get(langCodes[a]) != null) {
-                                return;
-                            }
-                        }
-                        callback.run(result, null);
-                    });
-                    return;
-                }
-
                 if (includeSingleEmoji) {
                     final int[] emojiOnly = new int[1];
                     ArrayList<Emoji.EmojiSpanRange> ranges = Emoji.parseEmojis(keyword, emojiOnly);
@@ -9376,49 +9352,10 @@ public class MediaDataController extends BaseController {
                     }
                 }
 
-                String key = keyword.toLowerCase();
-                for (int a = 0; a < 2; a++) {
-                    if (a == 1) {
-                        String translitKey = LocaleController.getInstance().getTranslitString(key, false, false);
-                        if (translitKey.equals(key)) {
-                            continue;
-                        }
-                        key = translitKey;
+                for (KeywordResult r : id.appakabar.KataEmoji.cari(keyword, fullMatch)) {
+                    if (resultMap.put(r.emoji, true) == null) {
+                        result.add(r);
                     }
-                    String key2 = null;
-                    StringBuilder nextKey = new StringBuilder(key);
-                    int pos = nextKey.length();
-                    while (pos > 0) {
-                        pos--;
-                        char value = nextKey.charAt(pos);
-                        value++;
-                        nextKey.setCharAt(pos, value);
-                        if (value != 0) {
-                            key2 = nextKey.toString();
-                            break;
-                        }
-                    }
-
-                    if (fullMatch) {
-                        cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT emoji, keyword FROM emoji_keywords_v2 WHERE keyword = ?", key);
-                    } else if (key2 != null) {
-                        cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT emoji, keyword FROM emoji_keywords_v2 WHERE keyword >= ? AND keyword < ?", key, key2);
-                    } else {
-                        key += "%";
-                        cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT emoji, keyword FROM emoji_keywords_v2 WHERE keyword LIKE ?", key);
-                    }
-                    while (cursor.next()) {
-                        String value = cursor.stringValue(0).replace("\ufe0f", "");
-                        if (resultMap.get(value) != null) {
-                            continue;
-                        }
-                        resultMap.put(value, true);
-                        KeywordResult keywordResult = new KeywordResult();
-                        keywordResult.emoji = value;
-                        keywordResult.keyword = cursor.stringValue(1);
-                        result.add(keywordResult);
-                    }
-                    cursor.dispose();
                 }
             } catch (Exception e) {
                 FileLog.e(e);

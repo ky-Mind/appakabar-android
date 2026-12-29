@@ -225,35 +225,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                             })
                             .show();
                     })
-                    .add(R.drawable.msg_share, getString(R.string.AIEditorShareStyle), () -> {
-                        final String link = "https://t.me/addstyle/" + tone.slug;
-                        new ShareAlert(context, null, link, false, link, false, resourcesProvider) {
-                            @Override
-                            protected void onSend(LongSparseArray<TLRPC.Dialog> dids, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
-                                if (!showToast) return;
-                                final BulletinFactory bulletinFactory = BulletinFactory.of(bulletinContainer, resourcesProvider);
-                                if (bulletinFactory != null) {
-                                    if (dids.size() == 1) {
-                                        long did = dids.keyAt(0);
-                                        if (did == UserConfig.getInstance(currentAccount).clientUserId) {
-                                            bulletinFactory.createSimpleBulletin(R.raw.saved_messages, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AIEditorStyleSharedToSavedMessages)), Bulletin.DURATION_PROLONG).hideAfterBottomSheet(false).show();
-                                        } else if (did < 0) {
-                                            final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
-                                            bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AIEditorStyleSharedTo, topic != null ? topic.title : chat.title)), Bulletin.DURATION_PROLONG).hideAfterBottomSheet(false).show();
-                                        } else {
-                                            final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(did);
-                                            bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AIEditorStyleSharedTo, user.first_name)), Bulletin.DURATION_PROLONG).hideAfterBottomSheet(false).show();
-                                        }
-                                    } else {
-                                        bulletinFactory.createSimpleBulletin(R.raw.forward, AndroidUtilities.replaceTags(LocaleController.formatPluralString("AIEditorStyleSharedToManyChats", dids.size(), dids.size()))).hideAfterBottomSheet(false).show();
-                                    }
-                                    try {
-                                        bulletinContainer.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                    } catch (Exception ignored) {}
-                                }
-                            }
-                        }.show();
-                    })
                     .addIf(!tone.creator, R.drawable.msg_delete, getString(R.string.AIEditorRemoveStyle), true, () -> {
                         tonesController.unsave(tone);
                     })
@@ -271,6 +242,10 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                                 ConnectionsManager.getInstance(currentAccount).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (bool, err) -> {
                                     progress.end();
 
+                                    if (err != null) {
+                                        BulletinFactory.of(AIEditorAlert.this.bulletinContainer, resourcesProvider).showForError(err);
+                                        return;
+                                    }
                                     MessagesController.getInstance(currentAccount).getTonesController().remove(tone);
                                     updateStyles();
                                 });
@@ -289,6 +264,10 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         to_lang = TranslateAlert2.getToLanguage();
         if (to_lang == null) {
             to_lang = TranslateController.currentLanguage();
+        }
+        // pesan sendiri biasanya sudah berbahasa aplikasi: menerjemahkan ke bahasa yang sama hanya membuang jatah
+        if (TextUtils.equals(normalizeLanguage(to_lang), normalizeLanguage(TranslateController.currentLanguage()))) {
+            to_lang = "en".equals(normalizeLanguage(to_lang)) ? "id" : "en";
         }
 
         ignoreTouchActionBar = false;
@@ -342,8 +321,8 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         final SpannableStringBuilder limitButtonText = new SpannableStringBuilder(getString(R.string.AIEditorLimitButton));
         limitButtonText.append(" ");
         int from = limitButtonText.length();
-        limitButtonText.append("x50");
-        limitButtonText.setSpan(new LimitSpan("x50"), from, limitButtonText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        limitButtonText.append("x10");
+        limitButtonText.setSpan(new LimitSpan("x10"), from, limitButtonText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         allButton.setText(limitButtonText);
         allButton.setOnClickListener(v -> {
             new PremiumFeatureBottomSheet(getContext(), PremiumPreviewFragment.PREMIUM_FEATURE_AI_EDITOR, true, resourcesProvider).show();
@@ -431,9 +410,22 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         for (TL_aicompose.AiComposeTone tone : tonesController.tones) {
             styleTabs.addTab(tone, this::selectStyle);
         }
-        if (wasSelectedTone != styleTabs.getSelectedTone()) {
-            styleTabs.selectTone(null, true);
+        if (wasSelectedTone != null && wasSelectedTone != styleTabs.getSelectedTone()) {
+            // daftarnya berubah: sorotan ikut gayanya, bukan urutannya
+            int letak = -1;
+            for (int i = 0; letak < 0 && i < styleTabs.layout.getChildCount(); ++i) {
+                final View anak = styleTabs.layout.getChildAt(i);
+                if (anak instanceof Tabs.Tab && samaGaya(((Tabs.Tab) anak).tone, wasSelectedTone)) letak = i;
+            }
+            styleTabs.selectTab(letak, false);
+            if (letak < 0) deselectStyle();
         }
+    }
+
+    private static boolean samaGaya(TL_aicompose.AiComposeTone a, TL_aicompose.AiComposeTone b) {
+        if (a == b) return true;
+        if (a instanceof PromptTone && b instanceof PromptTone) return true;
+        return a instanceof TL_aicompose.TL_aiComposeTone && b instanceof TL_aicompose.TL_aiComposeTone && ((TL_aicompose.TL_aiComposeTone) a).id == ((TL_aicompose.TL_aiComposeTone) b).id;
     }
 
     private void updateSendButtonIcon() {
@@ -637,9 +629,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
     public static void showStylesLimitToast(BulletinFactory bulletinFactory, int currentAccount) {
         if (bulletinFactory == null || bulletinFactory.getContext() == null) return;
         final MessagesController m = MessagesController.getInstance(currentAccount);
-        final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
+        final boolean isPremium = id.appakabar.Jembatan.get(currentAccount).premium();
         bulletinFactory.createSimpleBulletin(
-            !isPremium ? R.raw.star_premium_2 : R.raw.error,
+            R.raw.error,
             getString(R.string.AIEditorStyleLimitTitle),
             replaceSingleTag(
                 !isPremium ?
@@ -667,7 +659,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         if (tone == null) {
             if (
                 tonesController.getSavedTonesCount() + 1 >
-                    (UserConfig.getInstance(currentAccount).isPremium() ?
+                    (id.appakabar.Jembatan.get(currentAccount).premium() ?
                         MessagesController.getInstance(currentAccount).config.aicomposeToneSavedLimitPremium.get() :
                         MessagesController.getInstance(currentAccount).config.aicomposeToneSavedLimitDefault.get()
                     )
@@ -1196,8 +1188,8 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
     // ---------------------------------------------------------------- [AI-ALWAYS] "Always use in this chat"
 
-    private static final String ALWAYS_TITLE = "Always use in this chat";
-    private static final String ALWAYS_FOOTER = "Every message you send in this chat will be rewritten with these settings.";
+    private static final String ALWAYS_TITLE = "Selalu pakai di chat ini";
+    private static final String ALWAYS_FOOTER = "Setiap pesan yang kamu kirim di chat ini ditulis ulang dengan pengaturan ini.";
     private AlwaysCell alwaysCell;
     private Runnable onAlwaysChanged;
     private boolean alwaysRestored;
@@ -1530,7 +1522,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         final Tabs toneTabs = new Tabs(getContext(), currentAccount, LinearLayout.VERTICAL, true, resourcesProvider);
         toneTabs.setPadding(dp(6), dp(6), dp(6), dp(6));
         toneTabs.setRoundRadius(12);
-        toneTabs.addTab("\u274C", getString(R.string.AIEditorToneNeutral), null, idx -> { // ❌ emoji, like the style emoji
+        toneTabs.addTab("\uD83D\uDE10", getString(R.string.AIEditorToneNeutral), null, idx -> { // emoji, like the style emoji
             if (translateToneObj == null) return;
             toneTabs.selectTab(0);
             setTranslateTone(null);
@@ -1792,7 +1784,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             loading = false;
             if (err != null && ("SUMMARY_FLOOD_PREMIUM".equalsIgnoreCase(err.text) || "AICOMPOSE_FLOOD_PREMIUM".equalsIgnoreCase(err.text))) {
                 BulletinFactory.of(bulletinContainer, resourcesProvider)
-                    .createSimpleBulletin(R.raw.star_premium_2, getString(R.string.AIEditorLimitTitle), AndroidUtilities.replaceTags(getString(R.string.AIEditorLimitText)))
+                    .createSimpleBulletin(R.raw.error, getString(R.string.AIEditorLimitTitle), AndroidUtilities.replaceTags(getString(R.string.AIEditorLimitText)))
                     .show();
                 showLimit = true;
                 updateButton();
@@ -1906,7 +1898,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             loading = false;
             if (err != null && ("SUMMARY_FLOOD_PREMIUM".equalsIgnoreCase(err.text) || "AICOMPOSE_FLOOD_PREMIUM".equalsIgnoreCase(err.text))) {
                 BulletinFactory.of(bulletinContainer, resourcesProvider)
-                    .createSimpleBulletin(R.raw.star_premium_2, getString(R.string.AIEditorLimitTitle), AndroidUtilities.replaceTags(getString(R.string.AIEditorLimitText)))
+                    .createSimpleBulletin(R.raw.error, getString(R.string.AIEditorLimitTitle), AndroidUtilities.replaceTags(getString(R.string.AIEditorLimitText)))
                     .show();
                 showLimit = true;
                 updateButton();
@@ -2314,7 +2306,10 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                     }
                 }
 
-                if (documentId != null) {
+                final Drawable bawaan = id.appakabar.EditorAi.gambar(documentId);
+                if (bawaan != null) {
+                    imageView.setImageDrawable(bawaan);
+                } else if (documentId != null) {
                     final AnimatedEmojiDrawable icon = new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_ALERT_EMOJI_STATUS, currentAccount, documentId);
                     imageView.setAnimatedEmojiDrawable(icon);
                 } else if (!TextUtils.isEmpty(emoji)) {
@@ -2658,39 +2653,12 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             if (selectAnimatedEmojiDialog != null) {
                 return;
             }
-            final SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[] popup = new SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[1];
-            SelectAnimatedEmojiDialog popupLayout = new SelectAnimatedEmojiDialog(null, getContext(), true, dp(150), SelectAnimatedEmojiDialog.TYPE_AI_STYLE_ICON, resourcesProvider) {
-                @Override
-                protected boolean willApplyEmoji(View view, Long documentId, TLRPC.Document document, TL_stars.TL_starGiftUnique gift, Integer until) {
-                    if (gift != null) {
-                        final TL_stars.SavedStarGift savedStarGift = StarsController.getInstance(currentAccount).findUserStarGift(gift.id);
-                        return savedStarGift == null || MessagesController.getGlobalMainSettings().getInt("statusgiftpage", 0) >= 2;
-                    }
-                    return true;
-                }
-
-                @Override
-                protected void onEmojiSelected(View emojiView, Long documentId, TLRPC.Document document, TL_stars.TL_starGiftUnique gift, Integer until) {
-                    emoji_id = documentId;
-                    updateIcon();
-                    updateButton();
-                    if (popup[0] != null) {
-                        selectAnimatedEmojiDialog = null;
-                        popup[0].dismiss();
-                    }
-                }
-            };
-            popupLayout.setSelected(emoji_id);
-            popupLayout.setSaveState(1);
-            popup[0] = selectAnimatedEmojiDialog = new SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow(popupLayout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT) {
-                @Override
-                public void dismiss() {
-                    super.dismiss();
-                    selectAnimatedEmojiDialog = null;
-                }
-            };
-            popup[0].showAsDropDown(iconButton, dp(150), -dp(390), Gravity.BOTTOM);
-            popup[0].dimBehind();
+            AndroidUtilities.hideKeyboard(titleCell.editText);
+            id.appakabar.PilihEmoji.buka(getContext(), resourcesProvider, nomor -> {
+                emoji_id = nomor;
+                updateIcon();
+                updateButton();
+            });
         }
 
         @Override
@@ -2737,6 +2705,9 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             if (emoji_id == null) {
                 icon.setImageResource(R.drawable.menu_smile_add);
                 icon.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_dialogEmptyImage, resourcesProvider), PorterDuff.Mode.SRC_IN));
+            } else if (id.appakabar.EditorAi.gambar(emoji_id) != null) {
+                icon.setColorFilter(null);
+                icon.setImageDrawable(id.appakabar.EditorAi.gambar(emoji_id));
             } else {
                 icon.setAnimatedEmojiDrawable(new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW_LARGE, currentAccount, emoji_id));
                 icon.setColorFilter(null);
@@ -2772,7 +2743,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 items.add(UItem.asButton(1, getString(R.string.AIEditorDeleteStyle)).red());
                 items.add(UItem.asShadow(null));
             }
-            items.add(UItem.asCustomShadow(checkboxCell));
         }
 
         @Override
@@ -2800,7 +2770,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                     final int iconColor = Theme.getColor(emoji_id == null ? Theme.key_dialogEmptyImage : Theme.key_dialogTextBlack, resourcesProvider);
                     if (iconColor != themedIconColor) {
                         themedIconColor = iconColor;
-                        if (emoji_id == null) {
+                        if (emoji_id == null) { // emoji bawaan tidak diwarnai
                             icon.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.SRC_IN));
                         } else {
                             icon.setEmojiColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.SRC_IN));

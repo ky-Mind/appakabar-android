@@ -194,6 +194,11 @@ public class RichAIComposeSheet extends BottomSheetWithRecyclerListView {
                 showResult(((TLRPC.TL_composedRichMessageWithAI) res).result);
             } else {
                 AndroidUtilities.shakeViewSpring(button, 4);
+                if (err != null && "AICOMPOSE_FLOOD_PREMIUM".equals(err.text)) {
+                    id.appakabar.AdminActivity.langganan(getContext());
+                } else if (err != null) {
+                    org.appakabar.ui.Components.BulletinFactory.of(container, resourcesProvider).showForError(err);
+                }
             }
         }));
 

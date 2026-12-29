@@ -8244,6 +8244,7 @@ public class EmojiView extends FrameLayout implements
                     imageView.setImageResource(R.drawable.msg_emoji_question);
                     ThemeBind.colorFilter(imageView, Theme.key_chat_emojiPanelEmptyText, EmojiView.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
                     frameLayout.addView(imageView, LayoutHelper.createFrame(48, 48, Gravity.BOTTOM | Gravity.RIGHT));
+                    imageView.setVisibility(GONE); // usulan kata kunci dulu lewat situs; daftarnya sekarang di dalam aplikasi
                     imageView.setOnClickListener(new OnClickListener() {
                         @Override
                         public void onClick(View v) {

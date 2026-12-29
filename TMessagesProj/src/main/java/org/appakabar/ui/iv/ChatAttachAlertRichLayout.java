@@ -307,6 +307,7 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
                 .setTitle(getString(R.string.ArticleSaveDraftTitle))
                 .setMessage(getString(R.string.ArticleSaveDraftMessage))
                 .setNegativeButton(getString(R.string.Delete), (di, w) -> {
+                    simpanDraf(null);
                     parentAlert.dismiss();
                 })
                 .setPositiveButton(getString(R.string.Save), (di, w) -> {
@@ -318,6 +319,19 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
             return false;
         }
         return true;
+    }
+
+    /** Aplikasi ditinggal sebentar: tulisannya disimpan dulu, supaya tidak hilang kalau Android menutup aplikasinya. */
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (listView != null && listView.canUndo() && listView.hasAnyText()) simpanDraf(listView.buildDraftRichMessage());
+    }
+
+    private void simpanDraf(TL_iv.RichMessage rich) {
+        if (!(parentAlert.baseFragment instanceof ChatActivity)) return;
+        final ChatActivity chat = (ChatActivity) parentAlert.baseFragment;
+        AccountInstance.getInstance(currentAccount).getMediaDataController().saveDraft(chat.getDialogId(), chat.getDraftThreadId(), "", null, null, null, null, 0, false, false, rich);
     }
 
     private boolean persistDraft() {
@@ -1039,6 +1053,7 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
                 enterView.onRichEditorSent(notify, scheduleDate, scheduleRepeatPeriod);
             }
         }
+        simpanDraf(null);
         parentAlert.dismiss(true);
         return true;
     }
@@ -1046,7 +1061,7 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
     private MessageSendPreview messageSendPreview;
 
     private boolean showSendPreview(View view) {
-        if (!UserConfig.getInstance(currentAccount).isPremium()) {
+        if (!MessagesController.getInstance(currentAccount).richEditorAllowed()) {
             new PremiumFeatureBottomSheet(parentAlert.baseFragment, getContext(), currentAccount, PremiumPreviewFragment.PREMIUM_FEATURE_RICH_EDITOR, true).show();
             return true;
         }
@@ -1319,7 +1334,7 @@ public class ChatAttachAlertRichLayout extends ChatAttachAlert.AttachAlertLayout
 
     private void showConversionSheet() {
         RichEditor.openConversionSheet(getContext(), listView::convertToSimple, () -> {
-            if (!UserConfig.getInstance(currentAccount).isPremium()) {
+            if (!MessagesController.getInstance(currentAccount).richEditorAllowed()) {
                 new PremiumFeatureBottomSheet(parentAlert.baseFragment, getContext(), currentAccount, PremiumPreviewFragment.PREMIUM_FEATURE_RICH_EDITOR, true).show();
             }
         }, resourcesProvider);

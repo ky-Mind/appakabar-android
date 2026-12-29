@@ -155,6 +155,8 @@ public final class Aksi {
         if (q instanceof TL_account.getPrivacy) return privasi(jenis(((TL_account.getPrivacy) q).key));
         if (q instanceof TL_account.setPrivacy) return aturPrivasi((TL_account.setPrivacy) q);
         if (q instanceof TL_account.getAccountTTL) { TLRPC.TL_accountDaysTTL r = new TLRPC.TL_accountDaysTTL(); r.days = 3650; return r; }
+        TLObject ai = EditorAi.jawab(j, q);
+        if (ai != null) return ai;
         TLObject rapi = Rapi.jawab(j, q);
         if (rapi != null) return rapi;
         if (q instanceof TL_account.getNotifySettings) return new TLRPC.TL_peerNotifySettings();

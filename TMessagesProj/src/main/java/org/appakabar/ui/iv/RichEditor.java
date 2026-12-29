@@ -1612,6 +1612,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
                 }
                 if (premiumIcon == null) {
                     premiumIcon = context.getResources().getDrawable(R.drawable.star_premium).mutate();
+                    premiumIcon.setColorFilter(new PorterDuffColorFilter(0xFF79A10B, PorterDuff.Mode.SRC_IN));
                 }
                 premiumIconCutout.setBounds(pcx - dp(9), pcy - dp(9), pcx + dp(9), pcy + dp(9));
                 premiumIconCutout.draw(canvas);
@@ -1925,7 +1926,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
 
     private void showConversionSheet() {
         openConversionSheet(getContext(), listView::convertToSimple, () -> {
-            if (!UserConfig.getInstance(currentAccount).isPremium()) {
+            if (!MessagesController.getInstance(currentAccount).richEditorAllowed()) {
                 showDialog(new PremiumFeatureBottomSheet(this, PremiumPreviewFragment.PREMIUM_FEATURE_RICH_EDITOR, true));
             }
         }, getResourceProvider());
@@ -2195,6 +2196,13 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
                 .createSimpleBulletin(R.raw.contact_check, getString(R.string.RichEditorDraftSaved))
                 .show();
         }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (sent || chatActivity == null || editingMessageObject != null || !listView.canUndo() || !listView.hasAnyText()) return;
+        getMediaDataController().saveDraft(chatActivity.getDialogId(), chatActivity.getDraftThreadId(), "", null, null, null, null, 0, false, false, listView.buildDraftRichMessage());
     }
 
     private boolean persistDraft() {

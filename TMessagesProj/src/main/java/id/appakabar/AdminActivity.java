@@ -30,11 +30,22 @@ public class AdminActivity extends Activity {
     private ValueCallback<Uri[]> pilih;
     private Jembatan jembatan;
     private Intent pemilih;
+    private boolean langganan;
+
+    /** Halaman Subscribe, sama dengan versi web: harga, cara bayar, dan bukti pembayaran. */
+    public static boolean langganan(android.content.Context c) {
+        Activity a = org.appakabar.messenger.AndroidUtilities.findActivity(c);
+        if (a == null) a = org.appakabar.ui.LaunchActivity.instance;
+        if (a == null) return false;
+        a.startActivity(new Intent(a, AdminActivity.class).putExtra("langganan", true));
+        return true;
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         jembatan = Jembatan.get(UserConfig.selectedAccount);
-        if (!jembatan.masuk() || !jembatan.admin()) { finish(); return; }
+        langganan = getIntent().getBooleanExtra("langganan", false);
+        if (!jembatan.masuk() || !langganan && !jembatan.admin()) { finish(); return; }
         final boolean gelap = Theme.isCurrentThemeDark();
         final int latar = gelap ? 0xff1c2119 : 0xffffffff;
         FrameLayout kotak = new FrameLayout(this);
@@ -86,7 +97,7 @@ public class AdminActivity extends Activity {
         }
         getWindow().setStatusBarColor(latar);
         getWindow().setNavigationBarColor(latar);
-        web.loadUrl(jembatan.alamat() + "/admin.html");
+        web.loadUrl(jembatan.alamat() + (langganan ? "/langganan.html" : "/admin.html"));
     }
 
     private boolean izin(String i) { return checkSelfPermission(i) == PackageManager.PERMISSION_GRANTED; }
@@ -125,6 +136,7 @@ public class AdminActivity extends Activity {
     @Override protected void onDestroy() {
         super.onDestroy();
         if (web != null) web.destroy();
+        if (langganan && jembatan != null) jembatan.segarkan(); // Premium bisa baru saja aktif
     }
 
     private final class Pintu {
