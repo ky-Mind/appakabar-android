@@ -1,8 +1,40 @@
-# Appakabar untuk Android (versi baru)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/ky-Mind/Appakabar-release/main/docs/img/banner.png" alt="Appakabar: chat ringan, cukup pakai email" width="100%">
+</p>
 
-Kode sumber aplikasi Android Appakabar, mulai versi 3.10.0. APK-nya diunduh dari [Appakabar-release](https://github.com/ky-Mind/Appakabar-release/releases/latest).
+<p align="center">
+  <a href="https://github.com/ky-Mind/Appakabar-release/releases/latest"><img src="https://img.shields.io/github/v/release/ky-Mind/Appakabar-release?style=for-the-badge&label=Unduh%20APK&color=0e1411&labelColor=aacc18&logo=android&logoColor=0e1411" alt="Unduh APK terbaru"></a>
+  <a href="https://appakabar.xianzing.my.id/"><img src="https://img.shields.io/badge/Buka-Versi%20web-0e1411?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=34470e" alt="Buka versi web"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-GPL%20v2%2B-5c8a45?style=for-the-badge" alt="GPL v2 atau lebih baru"></a>
+</p>
+
+# Appakabar untuk Android
+
+Kode sumber aplikasi Android **Appakabar**, aplikasi chat dari **KyMind** yang cukup memakai email, tanpa nomor telepon. Versi kode saat ini: **3.10.5**. APK siap pasang ada di [Appakabar-release](https://github.com/ky-Mind/Appakabar-release/releases/latest).
 
 Aplikasi ini turunan dari Telegram untuk Android 13.4.6 (GPL v2 atau lebih baru), sudah diubah: nama, tampilan, dan sambungannya memakai server Appakabar. Appakabar tidak berafiliasi dengan Telegram.
+
+## Yang baru di 3.10.5
+
+- **Subscribe**: halaman Premium, centang biru, atau keduanya dalam satu paket
+- **Pesan berformat kaya**: judul, tabel, daftar, dan rumus dalam satu pesan
+- **Editor AI**: perbaiki, terjemahkan, ganti gaya, buat gaya sendiri, dan tulis dengan AI
+- **Terjemahkan pesan** dari menu pesan, dengan pilihan bahasa
+- **Cari emoji** dengan kata Indonesia atau Inggris, tanpa internet
+- **Draf panjang** tidak hilang saat pindah aplikasi
+
+Catatan tiap versi ada di [halaman rilis](https://github.com/ky-Mind/Appakabar-release/releases).
+
+## Fitur utama
+
+- Chat pribadi dan grup, status 24 jam, dan arsip
+- Panggilan suara dan video lewat WebRTC
+- Masuk di web dengan memindai QR, dan daftar perangkat yang berubah sendiri
+- Kartu QR profil dengan pilihan warna dan emoji
+- Pesan sekali lihat dan pesan berwaktu
+- Pembaruan langsung dari dalam aplikasi
+
+Daftar lengkapnya ada di [README rilis](https://github.com/ky-Mind/Appakabar-release#fitur).
 
 ## Membangun
 
@@ -20,11 +52,14 @@ Hasilnya: `TMessagesProj_AppStandalone/build/outputs/apk/afat/debug/app.apk`. Bu
 
 | Folder | Isi |
 | --- | --- |
-| `TMessagesProj/src/main/java/id/appakabar` | Penghubung ke server Appakabar: masuk, chat, status, QR, admin, layar pembuka |
+| `TMessagesProj/src/main/java/id/appakabar` | Penghubung ke server Appakabar: masuk, chat, status, panggilan, QR, Subscribe, Editor AI, admin, layar pembuka |
+| `TMessagesProj/src/main/assets/emoji-kata.txt` | Kata kunci emoji bahasa Indonesia dan Inggris |
 | `TMessagesProj/src/main/java/org/appakabar` | Layar, animasi, dan mesin aplikasi |
 | `TMessagesProj/jni` | Kode native dan pustaka pihak ketiga |
 | `TMessagesProj_Modules` | Pemutar media, WebRTC, dan penampil rumus |
 | `TMessagesProj_AppStandalone` | Pembungkus APK |
+
+Repo ini hanya berisi aplikasi Android. Kode server dan web tidak termasuk.
 
 Asal dan versi komponen pihak ketiga ada di `KOMPONEN.md`.
 
